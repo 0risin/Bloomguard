@@ -10,7 +10,7 @@ try {
   const failures = [];
   p.on("pageerror", (e) => failures.push(String(e)));
   p.setDefaultTimeout(5000);
-  await p.goto(new URL("Bloomguard.html", import.meta.url).href);
+  await p.goto(process.argv[2] ?? new URL("Bloomguard.html", import.meta.url).href);
   assert(await p.evaluate(() => !window.testGame));
   const tap = (id) => p.locator("[data-id=" + id + "]").tap();
   await tap("start");

@@ -1,5 +1,7 @@
 # Bloomguard
 
+**[Play Bloomguard in your browser](https://0risin.github.io/Bloomguard/)** · Tap Start to play in portrait mode. No installation needed.
+
 Defend a tiny garden village through day and night. Guide Pip between branching raids, collect gold before it vanishes and build towers on the high ground.
 
 [Download the offline game](https://github.com/0risin/Bloomguard/raw/refs/heads/main/Bloomguard.html) · [Watch the gameplay preview](preview.mp4)

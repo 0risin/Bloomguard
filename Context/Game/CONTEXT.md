@@ -17,3 +17,7 @@ Test dash damage separately from automatic bolts. Compare changes in progress fo
 Keep coin credit in scoop(). Kill effects create collectibles. The production journey checks a reload cannot duplicate the wave reward.
 Draft selection has its own random stream. Particle counts and combat actions must not change the initial seeded offers.
 The public main branch uses a snapshot with GitHub noreply attribution. Keep local author metadata private when publishing updates.
+
+## Browser release
+Run `sh publish-pages.sh` after updating public main. It serves the bundled Bloomguard.html as index.html on gh-pages.
+Run `node journey.mjs https://0risin.github.io/Bloomguard/` to test the live game with touch emulation.
