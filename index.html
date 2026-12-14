@@ -1,0 +1,28 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Bloomguard</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(ellipse,#265755,#101831 77%);display:grid;place-items:center;height:100dvh;color:#fffbdf;font:bold 3.8cqw ui-rounded,"Arial Rounded MT Bold",system-ui}
+main{width:min(100vw,58.82dvh);aspect-ratio:400/680;position:relative;overflow:hidden;container-type:inline-size;box-shadow:0 0 70px #081329aa}
+canvas,#ui{position:absolute;inset:0;width:100%;height:100%}
+#ui{pointer-events:none;text-align:center;font-size:3.7cqw;text-shadow:0 2px #25143866}
+button,.panel{pointer-events:auto}
+button,.pill,.panel{color:inherit;font:inherit;background:linear-gradient(#3e4268,#232341);border:.6cqw solid #171632;box-shadow:inset 0 .65cqw #ffffff30,0 .8cqw #161331;border-radius:4cqw;padding:2cqw;text-shadow:inherit}
+button{cursor:pointer;min-height:11cqw;transition:transform .1s}
+button:active{transform:translateY(.7cqw) scale(.96)}
+button:disabled{filter:grayscale(.7);opacity:.72}
+.gold{background:linear-gradient(#ffea86,#ffac38);color:#542535;text-shadow:0 1px #fff9;border-color:#602e37;box-shadow:inset 0 1cqw #fff6,0 1cqw #853f30,0 1.6cqw #301b30;font-weight:1000}
+.top,.bottom{position:absolute;left:3%;width:94%;display:flex;align-items:center;gap:1.5cqw;justify-content:space-between}
+.top{top:3cqw}.bottom{bottom:4cqw}.top button{width:11cqw}.pill{border-radius:8cqw;padding:2cqw 3cqw}
+.panel{position:absolute;top:50%;left:6%;width:88%;transform:translateY(-50%);padding:5cqw;border:1cqw solid #ffe4a0;box-shadow:0 0 0 1cqw #341939,0 2cqw 4cqw #140e36aa;animation:enter .22s}
+@keyframes enter{from{transform:translateY(-45%);opacity:.3}}
+h2{margin:0;font:900 7cqw Georgia;color:#ffe492}p{margin:2cqw auto 4cqw;line-height:1.4}
+.panel button,.home button{display:block;width:100%;margin-top:3cqw;font-size:4.5cqw}
+button.row{display:flex;align-items:center;text-align:left;gap:3cqw;padding:3cqw;background:linear-gradient(120deg,#655996,#433967)}
+.row i{font:normal 8cqw Georgia;color:#ffe58c;width:11cqw;text-align:center}.row b{margin-left:auto;color:#ffdd79}
+small{display:block;font:600 3.2cqw system-ui;color:#eee3ff}
+.logo{position:absolute;top:12%;width:100%;font:1000 13.4cqw Georgia;letter-spacing:-.8cqw;color:#fff4af;-webkit-text-stroke:1.6cqw #462143;paint-order:stroke fill;text-shadow:0 1.3cqw #bc5850,0 2.1cqw #401936;transform:rotate(-4deg)}
+.logo small{font-weight:900;letter-spacing:.8cqw;text-shadow:0 .4cqw #351334;color:white;margin-top:3cqw}
+.home{position:absolute;bottom:9%;width:66%;left:17%}.home .gold{font-size:5.7cqw;padding:3cqw}
+.bottom button{width:31%;height:14cqw;position:relative;overflow:hidden}.blue{background:linear-gradient(#48bce7,#3c589c)}.pink{background:linear-gradient(#ff91ae,#b83b78)}
+#hint{position:absolute;bottom:25%;width:100%;pointer-events:none}#hint span{background:#211b42dd;padding:1.6cqw 3cqw;border-radius:6cqw}
+#world{pointer-events:none}.top{font-size:3.3cqw}.pill{padding:2cqw}#hint{bottom:18%}</style><main><canvas id=world></canvas><canvas id=overlay width=800 height=1360></canvas><div id=ui></div></main><!--game--></html>

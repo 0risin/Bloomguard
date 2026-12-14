@@ -1,0 +1,9 @@
+# Secrets never enter the repository
+.env
+.env.*
+# Local agent artefacts
+graphify-out/
+.DS_Store
+node_modules/
+test.html
+capture-*/

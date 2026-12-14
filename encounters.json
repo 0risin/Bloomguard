@@ -1,0 +1,153 @@
+{
+  "offsets": {
+    "1": [0],
+    "2": [-0.74, 0.74],
+    "3": [-1.17, 0, 1.17],
+    "4": [-1.35, -0.45, 0.45, 1.35]
+  },
+  "legend": {
+    "s": [0, 1, 1, 1],
+    "b": [1, 1, 1, 1],
+    "k": [2, 1, 1, 1],
+    "C": [3, 1, 1, 1],
+    "g": [4, 1, 1, 1],
+    "p": [0, 1.08, 0.82, 0.8],
+    "r": [0, 0.94, 1, 1, "haste"],
+    "f": [4, 0.92, 0.94, 1, "haste"],
+    "w": [2, 0.94, 0.85, 1.08, "ward"],
+    "a": [0, 1, 0.95, 1, "ward"],
+    "m": [0, 0.91, 1.18, 1.22, "split"],
+    "K": [2, 0.92, 1.45, 1.24],
+    "B": [1, 0.93, 1.75, 1.24]
+  },
+  "waves": [
+    {
+      "title": "Petal Parade",
+      "tip": "Drag to run · Tap a price to build",
+      "beat": 1.1,
+      "rows": [
+        ["sss",1.3], ["s.s",0.7], ["sbs",1.2], ["bb",1.25],
+        ["sss"], ["ss."], [".ss",1.5], ["bsb"], ["sbs"], ["pppp"]
+      ]
+    },
+    {
+      "title": "Shell Shuffle",
+      "tip": "Freeze the beetles at the bend",
+      "beat": 1.05,
+      "rows": [
+        ["k.s"], ["s.k"], ["kbs"], ["sbk",1.4], ["bbb",0.65],
+        ["ss"], ["sks"], ["ss"], ["kk",1.65], ["sbs"], ["ssb"], ["bkb"]
+      ]
+    },
+    {
+      "title": "Ghost Waltz",
+      "tip": "Ghosts sprint halfway home",
+      "beat": 1,
+      "rows": [
+        ["sfs"], ["ks."], [".sk"], ["f.f",1.35],
+        ["sgs"], ["bsb",0.65], ["skk",1.35], ["gsg"],
+        ["ssb"], ["bss"], ["kfk",1.35], ["bsb"], ["ss"]
+      ]
+    },
+    {
+      "title": "The Jelly Court",
+      "bossName": "Prince Pudding",
+      "tip": "Keep moving to dodge curses",
+      "beat": 1,
+      "rows": [
+        ["C",1.6], ["k.k"], ["sgs"], ["ss"], ["bbb",0.65],
+        ["sks"], ["gsg",1.25], ["sss"], ["kbk"], ["sfs",1.4],
+        ["b.b",0.6], ["sgs"], ["kk"], ["sbs"], ["ssb"]
+      ]
+    },
+    {
+      "title": "Amber Armor",
+      "tip": "Wards block the first hit",
+      "beat": 0.93,
+      "rows": [
+        ["sws",1.4], ["sss"], ["bbb",0.6], ["w.w",1.35],
+        ["gsg"], ["sbs"], ["ksk",1.3], ["aaa"], ["bbb",0.6],
+        ["ssg"], ["gss"], ["sws",1.25], ["gfg"], ["k.k"], ["ppp"]
+      ]
+    },
+    {
+      "title": "Honeycomb Hatch",
+      "tip": "Save Nova for the little slimes",
+      "beat": 0.85,
+      "rows": [
+        ["sms",1.4], ["sks"], ["bbb",0.7], ["gkg"], ["sss"],
+        ["m.m",1.5], ["bkb"], ["sgs"], ["sks"], ["pppp",0.85],
+        ["ggg"], ["k.k",1.4], ["sms"], ["bsb"], ["sks"], ["gsg"]
+      ]
+    },
+    {
+      "title": "Orchard Rally",
+      "tip": "Catch the rush with Frost",
+      "beat": 0.8,
+      "rows": [
+        ["k.k"], ["rrr"], ["gsg"], ["s.b"], ["b.s"],
+        ["sks",1.3], ["frf"], ["bbbb",0.65], ["ksk"],
+        ["sss"], ["r.r"], ["gkg",1.3], ["sfs"], ["rrr"],
+        ["bBb",0.75], ["sws"], ["sks"], ["sgs"]
+      ]
+    },
+    {
+      "title": "The Gilded Feast",
+      "bossName": "Duchess Marmalade",
+      "tip": "Dodge curses between volleys",
+      "beat": 0.74,
+      "rows": [
+        ["w.w"], ["gfg"], ["C",1.7], ["s.s"], ["ksk"], ["bsb"],
+        ["sms",1.3], ["sgs"], ["bbb",0.7], ["sks"], ["gsg"],
+        ["aaa"], ["k.k",1.25], ["bsb"], ["sfs"], ["sss"],
+        ["gwg"], ["bsb"], ["sks"], ["ppp"]
+      ]
+    },
+    {
+      "title": "Lantern Flight",
+      "tip": "Bats race ahead of the flock",
+      "beat": 0.7,
+      "rows": [
+        ["gfg"], ["bbb",0.7], ["g.g"], ["bBb",1.3], ["sws"],
+        ["sks"], ["rrr"], ["ssb"], ["bss"], ["k.k",1.3],
+        ["gfg"], ["ssss"], ["bsb",0.7], ["sws"], ["sms"],
+        ["gkg"], ["bBb",1.3], ["ksk"], ["sss"], ["sgs"]
+      ]
+    },
+    {
+      "title": "Midnight March",
+      "tip": "Strip wards before casting Nova",
+      "beat": 0.65,
+      "rows": [
+        ["sKs",1.25], ["aaa"], ["sgs"], ["bbbb",0.75], ["w.w"],
+        ["gsg"], ["ssb"], ["bss"], ["ksk",1.25], ["sms"],
+        ["bsb"], ["gfg"], ["sKs",1.25], ["srs"], ["w.w"],
+        ["sgs"], ["bbb",0.75], ["ksk"], ["aaa"], ["gfg"], ["pppp"]
+      ]
+    },
+    {
+      "title": "The Star Nursery",
+      "tip": "Freeze the swarm after it splits",
+      "beat": 0.61,
+      "rows": [
+        ["m.m",1.4], ["gsg"], ["bsb"], ["k.k"], ["sss"],
+        ["gkg"], ["bbb",0.7], ["sms"], ["sks"], ["rrr"], ["w.w"],
+        ["gfg",1.3], ["bsb"], ["sms"], ["pppp"], ["ksk"], ["sgs"],
+        ["bbb",0.7], ["sws"], ["gfg"], ["m.m"], ["ksk"], ["pppp"]
+      ]
+    },
+    {
+      "title": "Crown of Roses",
+      "bossName": "Queen Rosabelle",
+      "tip": "Stay near the Queen and dodge",
+      "beat": 0.56,
+      "rows": [
+        ["C",1.7], ["w.w"], ["sgs"], ["bsb"], ["ksk"], ["sms"],
+        ["gfg"], ["bbb",0.7], ["sKs",1.25], ["rrr"], ["sgs"],
+        ["aaa"], ["ksk"], ["bsb"], ["gfg"], ["sws",1.25],
+        ["m.m"], ["bBb",0.75], ["sgs"], ["k.k"], ["rrr"],
+        ["bsb"], ["gkg"], ["sws"], ["pppp"]
+      ]
+    }
+  ]
+}

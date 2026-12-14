@@ -1,0 +1,1502 @@
+import "./audio.js";
+import { march, separate } from "./raids.js";
+import { height } from "./relief.js";
+let gate,
+  coins = [],
+  clock = 0,
+  night = 0,
+  sweep = 0,
+  simTime = 0;
+function bloom(p, label, color) {
+  if (fx.some((f) => f.label === label && f.life > 0.36)) return;
+  fx.push({ x: p.x, y: p.y, vx: 0, vy: -52, life: 0.85, label, color });
+}
+function scoop(dt) {
+  let picked = 0;
+  for (const coin of coins) {
+    if (coin.collect != null) {
+      coin.tx = heroPos.x;
+      coin.ty = heroPos.y;
+      continue;
+    }
+    if (dist(heroPos, coin) < (flight || rush ? B.magnet : B.coinRadius)) {
+      picked += coin.value;
+      coin.collect = simTime;
+      coin.tx = heroPos.x;
+      coin.ty = heroPos.y;
+    }
+  }
+  coins = coins.filter(
+    (a) => a.collect == null || simTime - a.collect < B.coinTime,
+  );
+  if (picked) {
+    stats.gold += picked;
+    money(picked);
+    sound.play("scoop", picked);
+    bloom(heroPos, "+" + picked, "#ffec6e");
+  }
+}
+
+import { encounter } from "./encounters.js";
+import { icon, paint } from "./polish.js";
+let draftRandom = Math.random,
+  transition = 0,
+  round,
+  group,
+  dash = 0,
+  flight = null,
+  petTimer = 0,
+  perfect = true,
+  rerolls = 0,
+  hard = false,
+  stars = 0,
+  damageFlash = 0,
+  stats,
+  path,
+  length,
+  previous = [];
+import B from "./balance.json";
+import { render, screen, ground, routes, lanes } from "./world.js";
+const heroPos = { x: 0, y: 1, angle: 0 },
+  pads = [];
+let treasure, rush, curse, curseTimer;
+let purse = 0,
+  destination = null;
+const canvas = document.querySelector("#overlay"),
+  c = canvas.getContext("2d"),
+  ui = document.querySelector("#ui");
+c.scale(2, 2);
+let key = "bloomguard-v1",
+  random = Math.random,
+  dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+let save = {
+  coins: 0,
+  best: 0,
+  outfit: 0,
+  wins: 0,
+  medals: [],
+  hardWins: 0,
+  levels: [0, 0, 0],
+  stamp: Date.now(),
+  mute: false,
+};
+try {
+  Object.assign(save, JSON.parse(localStorage.getItem(key)));
+} catch {}
+function persist() {
+  try {
+    localStorage.setItem(key, JSON.stringify(save));
+  } catch {}
+}
+let state = "home",
+  wave = 1,
+  hp,
+  max,
+  deck,
+  enemies = [],
+  bolts = [],
+  fx = [],
+  combo,
+  chain,
+  spawn,
+  left,
+  total,
+  shot,
+  ice,
+  nova,
+  frost,
+  aim,
+  shake = 0,
+  time = 0,
+  age,
+  earned,
+  broken,
+  peak,
+  bonus = 0,
+  season = 0;
+function collect() {
+  const period = (B.idleSeconds * 1000) / (1 + save.levels[2]),
+    amount = Math.floor((Date.now() - save.stamp) / period);
+  if (amount > 0) {
+    bonus = Math.min(B.idleLimit, amount);
+    save.coins += bonus;
+    save.stamp = Date.now();
+    persist();
+  }
+}
+collect();
+function music() {
+  sound.mode(
+    state === "play"
+      ? wave % B.bossEvery
+        ? "battle"
+        : "boss"
+      : state === "pause"
+        ? "pause"
+        : "menu",
+  );
+}
+function show(next) {
+  state = next;
+  transition = time;
+  aim = destination = null;
+  music();
+  const btn = (id, label, style = "", off = false) =>
+    '<button data-id="' +
+    id +
+    '" class="' +
+    style +
+    '" ' +
+    (off ? "disabled" : "") +
+    ">" +
+    label +
+    "</button>";
+  const panel = (title, desc, buttons) =>
+    '<section class="panel"><h2>' +
+    title +
+    "</h2><p>" +
+    desc +
+    "</p>" +
+    buttons +
+    "</section>";
+  const row = (id, data, right, off) =>
+    btn(
+      id,
+      "<i>" +
+        data[2] +
+        "</i><span>" +
+        data[0] +
+        "<small>" +
+        data[1] +
+        "</small></span><b>" +
+        right +
+        "</b>",
+      "row",
+      off,
+    );
+  const gold =
+    '<span id="gold" class="pill" style="color:#ffdc76">● ' +
+    (state === "play" ? purse : save.coins) +
+    "</span>";
+  const mute = btn("mute", save.mute ? "×" : "♫");
+  const start = btn("start", "Play  ▶", "gold"),
+    home = btn("home", "Home"),
+    town = btn("town", "Village  ✿");
+  let html =
+    '<div class="top">' +
+    gold +
+    '<span class="pill">Best  ' +
+    save.best +
+    " / " +
+    B.waves +
+    "</span>" +
+    mute +
+    "</div>";
+  if (next === "home") {
+    treasure = curse = null;
+    coins = [];
+    pads.length = 0;
+    season = 0;
+    enemies = [];
+    bolts = [];
+    fx = [];
+    heroPos.jump = 0;
+    ice = 0;
+    html +=
+      '<div class="logo">Bloomguard<small>✦ FOR MY LOVE ✦</small></div><div class="home">' +
+      (save.run
+        ? btn("continue", "Continue · " + save.run.wave, "gold") +
+          btn("start", "New run", "guide")
+        : start) +
+      town +
+      btn("closet", "Outfits", "guide") +
+      btn("book", "Guide", "guide") +
+      (save.wins ? btn("hard", "Eclipse", "guide") : "") +
+      "</div>";
+    if (bonus)
+      html +=
+        '<div id="hint" style="bottom:6%"><span>Honey mill earned ' +
+        bonus +
+        " gold</span></div>";
+  }
+  if (next === "closet")
+    html +=
+      '<section class="wardrobe"><h2>' +
+      B.outfits[save.outfit][0] +
+      "</h2><p>Earn a star for each flawless wave<br>★ " +
+      save.medals.length +
+      " / " +
+      B.waves +
+      "</p><div>" +
+      B.outfits
+        .map(([name, color, cape, need], i) =>
+          btn(
+            "wear" + i,
+            '<i style="background:#' +
+              color.slice(2) +
+              '"></i>' +
+              (save.medals.length < need
+                ? "★ " + need
+                : save.outfit === i
+                  ? "✓"
+                  : name),
+            "fabric",
+            save.medals.length < need,
+          ),
+        )
+        .join("") +
+      "</div>" +
+      home +
+      "</section>";
+  if (next === "book")
+    html += panel(
+      "Field guide",
+      "Hold to boost damage. Drag to run. Run over gold to collect. Tap a price to build or upgrade. Tap Fix to restore a jammed tower. Dash through a pack, or escape a red circle. Grab stars for rapid fire. Build the gate to block ground raids. High ground boosts tower damage.",
+      B.towerNames
+        .map(
+          (name, i) =>
+            '<div class="rule" style="border-color:' +
+            B.towerColors[i] +
+            '">' +
+            name +
+            " · " +
+            [
+              "Bolts leap to a second foe",
+              "Slows a target",
+              "Burns a cluster",
+              "Double power at the gate",
+            ][i] +
+            "</div>",
+        )
+        .join("") +
+        "<p>Perfect waves · " +
+        save.medals.length +
+        " / " +
+        B.waves +
+        "<br>Clear the campaign to unlock Eclipse.</p>" +
+        home,
+    );
+  if (next === "town") {
+    ice = 0;
+    heroPos.jump = 0;
+    enemies = [];
+    coins = [];
+    pads.length = 0;
+    bolts = [];
+    season = 0;
+  }
+  if (next === "town")
+    html += panel(
+      "Village",
+      "Upgrades last forever · " +
+        save.wins +
+        " crowns<br>Honey mill banks up to " +
+        B.idleLimit +
+        " gold while away.",
+      B.town
+        .map((d, i) =>
+          row(
+            "buy" + i,
+            [d[0] + " · " + save.levels[i], ...d.slice(1)],
+            save.levels[i] >= B.cap ? "MAX" : "●" + price(i),
+            save.levels[i] >= B.cap || save.coins < price(i),
+          ),
+        )
+        .join("") +
+        (save.run ? btn("continue", "Continue", "gold") : start) +
+        home,
+    );
+  if (next === "play")
+    html =
+      '<div class="top"><span class="pill" id="life"></span><span class="pill">' +
+      (hard ? "Eclipse " : "Wave ") +
+      wave +
+      " / " +
+      B.waves +
+      "</span>" +
+      gold +
+      btn("pause", "Ⅱ") +
+      '</div><div id="hint"><strong>' +
+      round.title +
+      "</strong><span>" +
+      (wave === 1 ? "Tap a price to build · Drag to collect gold" : round.tip) +
+      '</span></div><div id="chain"></div><div class="bottom">' +
+      ["frost", "dash", "nova"]
+        .map((id) => btn(id, icon(id) + "<em></em>", id))
+        .join("") +
+      "</div>";
+  if (next === "pause")
+    html = panel(
+      "Tea break",
+      "Hold to boost damage. Drag to move. Grab stars for rapid fire and dodge red circles. Tap a price to walk over and build. Tower coins last one run. Gold earned also funds permanent upgrades. Cast Nova during Frost to shatter frozen foes and crack boss armor.",
+      btn("resume", "Continue", "gold") + mute + btn("quit", "End run"),
+    );
+  if (next === "draft") {
+    const pool = B.cards
+      .map((_, i) => i)
+      .filter((i) => deck[i] < B.cards[i][3] && !previous.includes(i));
+    previous = [];
+    let choices = "";
+    for (let j = 0; j < 3 && pool.length; j++) {
+      const i = pool.splice(Math.floor(draftRandom() * pool.length), 1)[0];
+      previous.push(i);
+      choices += row("pick" + i, B.cards[i], "Lv " + (deck[i] + 1));
+    }
+    html += panel(
+      perfect ? "Perfect wave!" : "Wave cleared!",
+      (perfect ? "★ +" + B.perfectBonus + " gold · " : "") +
+        "Choose a blessing<br>Next · " +
+        encounter(wave + 1).title,
+      choices + (rerolls ? btn("reroll", "Shuffle once", "reroll") : ""),
+    );
+  }
+  if (next === "lost" || next === "won")
+    html += panel(
+      next === "won" ? "Crowned in bloom" : "The roses rest",
+      (next === "won"
+        ? "You saved every garden. I’d pick you in every lifetime. ♥"
+        : "Reached wave " + wave + " · Grow stronger in the village.") +
+        "<br>★ " +
+        stars +
+        " perfect · " +
+        stats.dodges +
+        " dodges<br>Best chain ×" +
+        peak +
+        " · " +
+        broken +
+        " pops<br>+" +
+        earned +
+        " gold collected",
+      btn("start", "Play again", "gold") + town + home,
+    );
+  ui.innerHTML = html;
+  if (next === "play") hud();
+}
+function price(i) {
+  return B.prices[i] * (save.levels[i] + 1);
+}
+function begin(eclipse = false) {
+  gate = null;
+  clock = simTime = night = 0;
+  coins = [];
+  hard = eclipse;
+  stars = 0;
+  stats = {
+    dodges: 0,
+    rushes: 0,
+    dashes: 0,
+    builds: 0,
+    shield: 0,
+    splits: 0,
+    gold: 0,
+    jams: 0,
+    flanks: 0,
+    repairs: 0,
+    spurs: 0,
+  };
+  purse = B.startGold;
+  pads.length = 0;
+  for (const [x, y, cost] of B.pads)
+    pads.push({ x, y, cost, level: 0, timer: 0, kind: pads.length });
+  Object.assign(heroPos, { x: 0, y: 1, angle: 0 });
+  wave = 1;
+  deck = B.cards.map(() => 0);
+  hp = max = B.baseLife + save.levels[0] * B.heartGain;
+  broken = peak = earned = 0;
+  bonus = 0;
+  newWave();
+}
+function newWave() {
+  for (const a of pads) {
+    a.timer = 0;
+    a.jam = 0;
+  }
+  sweep = 0;
+  coins = [];
+  season = Math.floor((wave - 1) / B.bossEvery) % 3;
+  enemies = [];
+  bolts = [];
+  fx = [];
+  age = shot = ice = nova = frost = combo = chain = spawn = 0;
+  const [x, y] = B.treasures[(wave - 1) % B.treasures.length];
+  treasure = { x, y };
+  rush = 0;
+  curse = null;
+  curseTimer = B.curseDelay * B.curseRates[season];
+  path = routes[season];
+  length = path.getLength();
+  const point = path.getPointAt(B.gateLocation),
+    tangent = path.getTangentAt(B.gateLocation);
+  gate = {
+    hp: gate?.hp || 0,
+    x: point.x,
+    y: point.z,
+    angle: Math.atan2(tangent.x, tangent.z),
+    born: time - 0.6,
+  };
+  previous = [];
+  round = encounter(wave);
+  group = 0;
+  perfect = true;
+  rerolls = B.reroll;
+  petTimer = dash = 0;
+  flight = null;
+  heroPos.cast = 0;
+  heroPos.walk = false;
+  damageFlash = 0;
+  left = total = round.groups.reduce((n, g) => n + g.units.length, 0);
+  sound.season(season);
+  checkpoint(false);
+  show("play");
+  sound.play("wave");
+}
+function checkpoint(draft) {
+  if (!TEST) {
+    save.run = {
+      gateHp: gate.hp,
+      draft,
+      perfect,
+      clock,
+      wave,
+      hp,
+      max,
+      purse,
+      hard,
+      deck: [...deck],
+      stars,
+      earned,
+      broken,
+      peak,
+      stats: { ...stats },
+      pads: pads.map(({ level, cost }) => ({ level, cost })),
+      x: heroPos.x,
+      y: heroPos.y,
+    };
+    persist();
+  }
+}
+function money(n) {
+  purse += n;
+  save.coins += n;
+  earned += n;
+}
+function finish(win) {
+  delete save.run;
+  save.best = Math.max(save.best, win ? wave : wave - 1);
+  if (win) {
+    save.wins++;
+    if (hard) save.hardWins++;
+  }
+  persist();
+  show(win ? "won" : "lost");
+  sound.play(win ? "win" : "lose");
+}
+ui.onclick = (e) => {
+  const b = e.target.closest("button");
+  if (!b || b.disabled) return;
+  const id = b.dataset.id,
+    i = Number(id.match(/\d+$/)?.[0]);
+  sound.init();
+  sound.mute(save.mute);
+  music();
+  sound.play("tap");
+  if (id === "mute") {
+    save.mute = !save.mute;
+    sound.mute(save.mute);
+    if (state !== "pause") persist();
+    b.textContent = save.mute ? "×" : "♫";
+  }
+  if (id === "home" || id === "town" || id === "pause") show(id);
+  if (id === "continue" && save.run) {
+    const run = save.run;
+    begin(run.hard);
+    ({ clock, wave, hp, max, purse, deck, stars, earned, broken, peak, stats } =
+      run);
+    Object.assign(heroPos, { x: run.x, y: run.y });
+    gate.hp = run.gateHp || 0;
+    run.pads.forEach((v, i) => Object.assign(pads[i], v, { born: time - 0.5 }));
+    newWave();
+    if (run.draft) {
+      perfect = run.perfect;
+      checkpoint(true);
+      show("draft");
+    }
+  }
+  if (id === "book" || id === "closet") show(id);
+  if (id.startsWith("wear") && B.outfits[i][3] <= save.medals.length) {
+    save.outfit = i;
+    persist();
+    sound.play("choose");
+    show("closet");
+  }
+  if (id === "hard") begin(true);
+  if (id === "reroll" && rerolls) {
+    rerolls--;
+    sound.play("choose");
+    show("draft");
+  }
+  if (id === "dash" && !dash) leap();
+  if (id === "start") begin();
+  if (id === "quit") finish(false);
+  if (id === "resume") show("play");
+  if (
+    id.startsWith("buy") &&
+    save.coins >= price(i) &&
+    save.levels[i] < B.cap
+  ) {
+    save.coins -= price(i);
+    save.levels[i]++;
+    persist();
+    sound.play("upgrade");
+    show("town");
+  }
+  if (id.startsWith("pick")) {
+    sound.play("choose");
+    deck[i]++;
+    if (i === 5) {
+      max += B.repair;
+      hp = Math.min(max, hp + B.repair * 2);
+    }
+    sound.play("upgrade");
+    wave++;
+    newWave();
+  }
+  if (id === "frost" && !frost) {
+    frost = B.frost;
+    ice = B.duration;
+    sound.play("freeze");
+    burst(heroPos.x, heroPos.y, "#99faff", 40);
+  }
+  if (id === "nova" && !nova) {
+    if (ice) {
+      sound.play("chest");
+      fx.push({
+        x: heroPos.x,
+        y: heroPos.y,
+        vx: 0,
+        vy: -65,
+        life: 1,
+        color: "#b9ffff",
+        label: "SHATTER!",
+      });
+    }
+    nova = B.nova;
+    sound.play("nova");
+    shake = 9;
+    fx.push({
+      ring: true,
+      x: heroPos.x,
+      y: heroPos.y,
+      life: 0.55,
+      color: "#fff5af",
+    });
+    for (const m of [...enemies])
+      hit(
+        m,
+        (B.blast * (1 + wave * B.healthGrowth) * (ice ? B.frozenBonus : 1) +
+          (ice && m.type === 3 ? m.max * B.bossFracture : 0)) *
+          (ice && deck[7] ? B.shatter : 1),
+        true,
+      );
+  }
+  if (state === "play") hud();
+};
+function pointer(e) {
+  const r = canvas.getBoundingClientRect();
+  const x = ((e.clientX - r.left) * 400) / r.width,
+    y = ((e.clientY - r.top) * 680) / r.height;
+  const pad = pads.find(
+    (a) =>
+      (a.level < B.towerCap || a.jam > age) &&
+      (dist(screen(a.x, a.y, a.level ? 4.8 : 0), { x, y }) < 24 ||
+        (a.level && dist(screen(a.x, a.y, 1.55), { x, y }) < 19)),
+  );
+  destination =
+    (wave >= 2 &&
+    gate.hp < B.gateMax &&
+    dist(screen(gate.x, gate.y, gate.hp ? 3.7 : 0), { x, y }) < 24
+      ? gate
+      : null) ||
+    (treasure &&
+    age >= B.burstDelay &&
+    dist(screen(treasure.x, treasure.y), { x, y }) < 24
+      ? treasure
+      : pad) ||
+    coins.find(
+      (coin) =>
+        coin.collect === null &&
+        dist(screen(coin.x, coin.y, 0.2), { x, y }) < 17,
+    ) ||
+    ground(x, y);
+  aim = { id: e.pointerId };
+}
+canvas.onpointerdown = (e) => {
+  if (state === "play") {
+    canvas.setPointerCapture(e.pointerId);
+    pointer(e);
+  }
+};
+canvas.onpointermove = (e) => {
+  if (aim?.id === e.pointerId) pointer(e);
+};
+canvas.onlostpointercapture = (e) => {
+  if (aim?.id === e.pointerId) aim = null;
+};
+document.onvisibilitychange = () => {
+  if (document.hidden && state === "play") show("pause");
+  if (document.hidden) sound.mode("pause");
+  else music();
+};
+function hud() {
+  const set = (id, t, off = false) => {
+    const a =
+      document.getElementById(id) || ui.querySelector("[data-id=" + id + "]");
+    if (a.textContent !== t) a.textContent = t;
+    if (a.disabled !== off) a.disabled = off;
+  };
+  set("gold", "● " + purse);
+  set("life", "♥ " + hp + "/" + max);
+  set(
+    "chain",
+    rush
+      ? "★ RUSH  " + Math.ceil(rush) + "s"
+      : combo > 1
+        ? "×" + combo + "  CHAIN"
+        : aim
+          ? "FOCUS"
+          : "",
+  );
+  for (const [id, value, title] of [
+    ["nova", nova, ice ? "Shatter" : "Nova"],
+    ["frost", frost, "Frost"],
+    ["dash", dash, "Dash"],
+  ]) {
+    const button = ui.querySelector("[data-id=" + id + "]"),
+      em = button.querySelector("em");
+    const t = value ? Math.ceil(value) + "s" : title;
+    if (em.textContent !== t) em.textContent = t;
+    if (button.disabled !== !!value) button.disabled = !!value;
+    button.style.setProperty("--cd", (value / B[id]) * 100 + "%");
+  }
+  document.getElementById("hint").hidden = age > (wave === 1 ? 4 : 2);
+}
+function burst(x, y, color, n) {
+  for (let i = 0; i < n; i++) {
+    let a = random() * Math.PI * 2,
+      v = random() * 170 + 30;
+    fx.push({
+      x,
+      y,
+      vx: Math.cos(a) * v,
+      vy: Math.sin(a) * v,
+      life: 0.28 + random() * 0.32,
+      color,
+    });
+  }
+}
+function hit(m, d, big) {
+  if (m.hp <= 0 || Math.abs(m.x) > -B.entryX) return;
+  if (m.trait === "ward") {
+    m.trait = "";
+    stats.shield++;
+    burst(m.x, m.y, "#72ffff", 14);
+    sound.play("hit");
+    return;
+  }
+  m.hp -= d;
+  m.flash = 1;
+  burst(m.x, m.y, big ? "#ffde52" : "#fffcdc", big ? 9 : 3);
+  if (m.hp > 0) {
+    sound.play("hit");
+    return;
+  }
+  if (m.trait === "split") {
+    stats.splits++;
+    for (const dir of [-1, 1]) {
+      const life = m.max * B.splitHealth;
+      enemies.push({
+        ...m,
+        type: 0,
+        trait: "",
+        r: B.radii[0] * B.splitScale,
+        hp: life,
+        max: life,
+        speed: B.splitSpeed,
+        offset: m.offset + dir * B.splitOffset,
+        progress: Math.max(0, m.progress - 0.02),
+      });
+      total++;
+    }
+  }
+  combo++;
+  if (deck[9] && combo % B.leech === 0) hp = Math.min(max, hp + 1);
+
+  peak = Math.max(combo, peak);
+  chain = B.comboTime;
+  broken++;
+  let value =
+    (m.type === 3 ? B.bossGold : 1) +
+    Math.min(B.streakCap, Math.floor(combo / B.streak));
+  coins.push({
+    x: Math.min(7.7, Math.max(-7.7, m.x)),
+    y: Math.min(13, m.y),
+    born: simTime,
+    value,
+    collect: null,
+  });
+  sound.play("drop");
+  sound.play("pop", combo);
+  burst(m.x, m.y, "#ffb1d0", 10);
+}
+
+function summon() {
+  const g = round.groups[group++];
+  const extras = group % 2 === 1 ? B.bonusCount : 0;
+  total += extras;
+  const breach = group % B.breachEvery === 0;
+  const side = lanes[season].filter((l) => wave >= l.from);
+  const branch =
+    side.length && group % B.spurEvery[season] === 0
+      ? side[(Math.floor(group / B.spurEvery[season]) - 1) % side.length]
+      : null;
+  for (let i = 0; i < g.units.length + extras; i++) {
+    const extra = i >= g.units.length;
+    const unit = extra
+      ? {
+          type: 0,
+          offset: i % 2 ? -0.58 : 0.58,
+          speed: 1.04,
+          scale: B.squadScale,
+          hp: B.bonusLife,
+          trait: "",
+        }
+      : g.units[i];
+    const type = unit.type,
+      life =
+        B.life[type] *
+        (1 + (wave - 1) * B.healthGrowth) *
+        unit.hp *
+        (hard ? B.hardHp : 1);
+    const m = {
+      ...unit,
+      progress: (B.spawnDistance - (extra ? 1.1 : 0)) / length,
+      r: B.radii[type] * unit.scale,
+      hp: life,
+      max: life,
+      flash: 0,
+      phase: random() * 6,
+      born: simTime,
+    };
+    if (branch && type !== 3 && !extra && i < 2) {
+      m.lane = branch;
+      m.progress = 0.08;
+      m.offset *= B.spurWidth;
+      stats.spurs++;
+      if (i === 0) sound.play("portal");
+    } else if (breach && i < 2 && type !== 3) {
+      const [x, y] = B.flanks[season];
+      Object.assign(m, { role: "breach", x, y: y + i, progress: 0.4 });
+      stats.flanks++;
+      if (i === 0) {
+        bloom(m, "Raid!", "#ffad9e");
+        sound.play("portal");
+      }
+    }
+    enemies.push(m);
+    if (!extra) left--;
+  }
+  spawn += g.delay;
+}
+
+function leap() {
+  const p = heroPos;
+  const nearest = enemies
+    .filter((m) => Math.abs(m.x) < -B.entryX && m.hp > 0)
+    .sort((a, b) => dist(p, a) - dist(p, b))[0];
+  const target = destination ||
+    (curse ? { x: p.x > 0 ? -6 : 6, y: p.y } : nearest) || {
+      x: 0,
+      y: p.y > 5 ? 0 : 10,
+    };
+  const dx = target.x - p.x,
+    dy = target.y - p.y,
+    d = Math.hypot(dx, dy) || 1;
+  const [l, r, t, b] = B.limits;
+  flight = {
+    x: p.x,
+    y: p.y,
+    toX: Math.max(l, Math.min(r, p.x + (dx / d) * B.dashRange)),
+    toY: Math.max(t, Math.min(b, p.y + (dy / d) * B.dashRange)),
+    time: 0,
+    seen: new Set(),
+  };
+  dash = B.dash;
+  stats.dashes++;
+  destination = null;
+  sound.play("dash");
+}
+function hurt(n) {
+  perfect = false;
+  hp = Math.max(0, hp - n);
+  damageFlash = 0.45;
+  shake = 7;
+  sound.play("hurt");
+}
+function walk(dt) {
+  const p = heroPos;
+  p.walk = false;
+  p.cast = Math.max(0, p.cast - dt * 6);
+  p.jump = 0;
+  dash = Math.max(0, dash - dt);
+  if (flight) {
+    const f = flight;
+    f.time += dt;
+    const u = Math.min(1, f.time / B.dashTime);
+    p.x = f.x + (f.toX - f.x) * u;
+    p.y = f.y + (f.toY - f.y) * u;
+    p.jump = Math.sin(Math.PI * u) * 1.3;
+    burst(p.x, p.y, "#acfde9", 5);
+    for (const m of [...enemies])
+      if (!f.seen.has(m) && dist(m, p) < B.dashWidth) {
+        f.seen.add(m);
+        hit(m, B.dashPower * (1 + wave * B.healthGrowth), true);
+      }
+    if (u >= 1) {
+      flight = null;
+      sound.play("land");
+      shake = 3;
+      if (deck[8])
+        for (const m of [...enemies])
+          if (dist(m, p) < B.splash)
+            hit(m, B.meteor * (1 + wave * B.healthGrowth), true);
+    }
+    return;
+  }
+  if (!destination) return;
+  const d = dist(destination, p),
+    s = Math.min(d, B.heroSpeed * dt);
+  if (d > 0.1) {
+    const [l, r, t, b] = B.limits;
+    p.x = Math.min(r, Math.max(l, p.x + ((destination.x - p.x) * s) / d));
+    p.y = Math.min(b, Math.max(t, p.y + ((destination.y - p.y) * s) / d));
+    p.walk = true;
+    p.angle = Math.atan2(destination.x - p.x, destination.y - p.y);
+  }
+  if (destination === gate && d < B.buildRadius) {
+    if (purse >= B.gateCost) {
+      purse -= B.gateCost;
+      gate.hp = B.gateMax;
+      gate.born = time;
+      sound.play("build");
+      burst(gate.x, gate.y, "#fff6bb", 30);
+    } else bloom(gate, "Need " + B.gateCost, "#fff");
+    destination = { x: gate.x + 2.8, y: gate.y + 1 };
+    return;
+  }
+  if (destination.level !== undefined && d < B.buildRadius) {
+    const a = destination;
+    if (a.jam > age) {
+      a.jam = 0;
+      stats.repairs++;
+      sound.play("repair");
+      bloom(a, "Restored", "#88ffdb");
+    } else if (purse >= a.cost && a.level < B.towerCap) {
+      purse -= a.cost;
+      a.level++;
+      stats.builds++;
+      a.born = time;
+      sound.play("build");
+      a.cost *= B.towerMultiplier;
+      heroPos.cast = 1;
+      sound.play("upgrade");
+      burst(a.x, a.y, "#ffec70", 24);
+    } else
+      fx.push({
+        x: a.x,
+        y: a.y,
+        label: "Need " + a.cost,
+        color: "#fff",
+        life: 0.8,
+        vx: 0,
+        vy: -52,
+      });
+    destination = a.level
+      ? { x: a.x + (a.x > 0 ? -1.9 : 1.9), y: a.y + 0.85 }
+      : null;
+  } else if (d <= 0.1) destination = null;
+}
+function events(dt) {
+  rush = Math.max(0, rush - dt);
+  if (treasure && age >= B.burstDelay) {
+    if (age > B.burstDelay + B.treasureLife) treasure = null;
+    else if (dist(treasure, heroPos) < B.buildRadius) {
+      money(B.treasureGold);
+      rush = B.rushDuration;
+      stats.rushes++;
+      sound.play("rush");
+      sound.play("upgrade");
+      burst(treasure.x, treasure.y, "#ffec62", 30);
+      fx.push({
+        ...treasure,
+        label: "Star rush!",
+        vx: 0,
+        vy: -65,
+        life: 1,
+        color: "#ffe844",
+      });
+      treasure = null;
+    }
+  }
+  if (curse) {
+    curse.life -= dt;
+    if (curse.life <= 0) {
+      if (!flight && curse.zones.some((z) => dist(z, heroPos) < B.curseRadius))
+        hurt(B.curseDamage);
+      else {
+        stats.dodges++;
+        sound.play("coin");
+        money(2);
+      }
+
+      burst(curse.x, curse.y, "#ff276e", 25);
+      curse = null;
+    }
+  } else if (!ice && enemies.some((m) => m.type === 3 && m.hp > 0)) {
+    curseTimer -= dt;
+    if (curseTimer <= 0) {
+      curse = {
+        x: heroPos.x,
+        y: heroPos.y,
+        life: B.curseWindup,
+        zones: B.bossZones[season].map(([x, y]) => ({
+          x: heroPos.x + x,
+          y: heroPos.y + y,
+        })),
+      };
+      curseTimer = B.curseDelay * B.curseRates[season];
+      sound.play("warning");
+    }
+  }
+}
+function update(dt) {
+  damageFlash = Math.max(0, damageFlash - dt);
+  age += dt;
+  spawn -= dt;
+  shot -= dt;
+  chain -= dt;
+  simTime += dt;
+  clock += dt;
+  night = Math.max(
+    0,
+    Math.min(1, 0.25 - 0.8 * Math.cos((clock * Math.PI * 2) / B.dayLength)),
+  );
+  walk(dt);
+  scoop(dt);
+  events(dt);
+  if (chain <= 0) combo = 0;
+  ice = Math.max(0, ice - dt);
+  nova = Math.max(0, nova - dt);
+  frost = Math.max(0, frost - dt);
+  gate.flash = Math.max(0, (gate.flash || 0) - dt * 4);
+  if (left && spawn <= 0) summon();
+  for (const m of enemies) {
+    if (m.hp <= 0) continue;
+    m.flash = Math.max(0, m.flash - dt * 6);
+    const move =
+      dt *
+      B.speed[m.type] *
+      m.speed *
+      (hard ? B.hardSpeed : 1) *
+      (m.trait === "haste" && m.progress > 0.5 ? B.sprint : 1) *
+      (age < m.chilled ? B.slowFactor : 1) *
+      (1 + B.speedGrowth * (wave - 1)) *
+      (ice ? B.slow : 1) *
+      (1 + night * (B.nightSpeed - 1));
+    march(m, dt, {
+      move: m.lane && m.progress < m.lane.join ? move * B.spurSpeed : move,
+      age,
+      path: m.lane || path,
+      length: m.lane ? m.lane.meters(m.progress) : length,
+      hero: heroPos,
+      pads,
+      damage: hurt,
+      flight,
+      bloom,
+      stats,
+    });
+
+    if (
+      gate.hp &&
+      m.progress >= B.gateLocation - 0.03 &&
+      m.progress < B.gateLocation + 0.035 &&
+      (!m.role || m.role === "march") &&
+      m.type !== 1 &&
+      m.type !== 4
+    ) {
+      m.progress = B.gateLocation - 0.03;
+      if (!(m.ram > age)) {
+        gate.hp = Math.max(0, gate.hp - (m.type === 3 ? B.doorBreak : 1));
+        m.ram = age + B.gateDelay;
+        gate.flash = 1;
+        burst(gate.x, gate.y, "#ffc471", 9);
+        sound.play("land");
+        hit(m, m.max * B.gatePower, false);
+        if (!gate.hp) {
+          sound.play("alarm");
+          bloom(gate, "Breach!", "#ff845a");
+        }
+      }
+    }
+    if (m.progress >= B.goal) {
+      hurt(B.damage[m.type]);
+      m.hp = 0;
+      burst(m.x, m.y, "#ff4366", 24);
+    }
+  }
+  if (!hp) {
+    finish(false);
+    return;
+  }
+  separate(enemies, dt);
+  const targets = enemies
+    .filter((m) => m.hp > 0 && Math.abs(m.x) < -B.entryX)
+    .sort((a, b) => b.progress - a.progress);
+  for (const a of pads) {
+    a.timer -= dt;
+    if (!a.level || a.jam > age) continue;
+    const m = targets.find((m) => dist(m, a) < B.towerRange);
+    if (m) {
+      a.angle = Math.atan2(m.x - a.x, m.y - a.y);
+      if (a.timer > 0) continue;
+      const high = height(a.x, a.y, season) - height(m.x, m.y, season) > 1;
+      bolts.push({
+        x: a.x,
+        y: a.y,
+        h: height(a.x, a.y, season) + 2.7 + 0.25 * (a.level - 1),
+        m,
+        d:
+          B.towerPower *
+          (high ? 1 + B.highBonus : 1) *
+          a.level *
+          (1 + deck[11] * B.thornPower) *
+          (a.kind === 3 ? 2 : 1),
+        kind: a.kind,
+      });
+      a.timer = B.towerDelay;
+      a.fire = time;
+      sound.play(["arc", "crystal", "ember", "pulse"][a.kind]);
+    }
+  }
+  const near = targets.filter((m) => dist(m, heroPos) < B.reach);
+  petTimer -= dt;
+  if (deck[6] && petTimer <= 0 && near.length) {
+    petTimer = B.petDelay / deck[6];
+    bolts.push({
+      x: heroPos.x + Math.cos(time * 3) * 1.4,
+      y: heroPos.y + Math.sin(time * 3) * 1.4,
+      h: height(heroPos.x, heroPos.y, season) + 1.5,
+      m: near[0],
+      d: B.petDamage,
+      big: true,
+    });
+  }
+  if (near.length && shot <= 0) {
+    heroPos.cast = 1;
+    heroPos.angle = Math.atan2(near[0].x - heroPos.x, near[0].y - heroPos.y);
+    shot = B.interval / (rush ? B.rushRate : 1) / (1 + B.rateBoost * deck[1]);
+    sound.play("shot");
+    for (let i = 0; i <= deck[0]; i++) {
+      const big = random() < B.crit + B.luck * deck[4];
+      bolts.push({
+        x: heroPos.x,
+        y: heroPos.y,
+        h: height(heroPos.x, heroPos.y, season) + 1.3 + heroPos.jump,
+        m: near[i % near.length],
+        big,
+        d:
+          B.power *
+          (1 + deck[2] * B.powerBoost + save.levels[1] * B.mageGain) *
+          (aim ? B.aimBonus : 1) *
+          (big ? 2 : 1) *
+          (i ? B.extraPower : 1),
+      });
+    }
+  }
+  for (const b of bolts) {
+    if (b.m.hp <= 0)
+      b.m = targets.find((m) => m.hp > 0 && dist(m, b) < B.reach);
+    if (!b.m) {
+      b.done = true;
+      continue;
+    }
+    const m = b.m,
+      d = dist(b, m),
+      s = B.boltSpeed * dt;
+    if (d < s + m.r) {
+      hit(m, b.d, b.big);
+      b.done = true;
+      if (b.kind === 1) m.chilled = age + B.slowTime;
+      if (b.kind === 0 || (deck[10] && b.big)) {
+        const n = targets.find(
+          (a) => a !== m && a.hp > 0 && dist(m, a) < B.chainRange,
+        );
+        if (n) {
+          hit(n, b.d * B.arcDamage, false);
+          fx.push({ x: m.x, y: m.y, arc: n, life: 0.17 });
+        }
+      }
+      if (b.kind === 2)
+        for (const a of targets)
+          if (a !== m && dist(m, a) < B.splash) hit(a, b.d * B.echo, false);
+      if (deck[3] && b.kind === undefined)
+        for (const a of targets)
+          if (a !== m && dist(m, a) < B.splash)
+            hit(a, b.d * B.burn * deck[3], false);
+    } else {
+      b.x += ((m.x - b.x) * s) / d;
+      b.y += ((m.y - b.y) * s) / d;
+      b.h += ((height(m.x, m.y, season) + 0.75 - b.h) * s) / d;
+      b.h = Math.max(b.h, height(b.x, b.y, season) + 0.45);
+    }
+  }
+  enemies = enemies.filter((m) => m.hp > 0);
+  bolts = bolts.filter((b) => !b.done);
+  if (!left && !enemies.length) {
+    if (coins.some((a) => a.collect == null) && sweep < B.collectionTime) {
+      sweep += dt;
+      hud();
+      return;
+    }
+    if (perfect) {
+      stars++;
+      money(B.perfectBonus);
+      if (!save.medals.includes(wave)) save.medals.push(wave);
+      sound.play("chest");
+    }
+    money(B.income * (1 + save.levels[2]));
+    save.best = Math.max(save.best, wave);
+    if (wave === B.waves) finish(true);
+    else {
+      checkpoint(true);
+      show("draft");
+      sound.play("win");
+    }
+  } else hud();
+}
+function circle(x, y, r, color) {
+  c.fillStyle = color;
+  c.beginPath();
+  c.arc(x, y, r, 0, Math.PI * 2);
+  c.fill();
+}
+function label(x, y, t, col) {
+  c.font = "15px Lilita,system-ui";
+  c.textAlign = "center";
+  c.lineWidth = 3;
+  c.strokeStyle = "#352341";
+  c.strokeText(t, x, y);
+  c.fillStyle = col;
+  c.fillText(t, x, y);
+}
+function draw(dt) {
+  shake = Math.max(0, shake - dt * 33);
+  render(
+    {
+      heroPos,
+      coins,
+      night,
+      bolts,
+      simTime,
+      age,
+      gate,
+      enemies,
+      pads,
+      season,
+      state,
+      time,
+      ice,
+      shake,
+      wave,
+      levels: save.levels,
+      outfit: save.outfit,
+    },
+    dt,
+  );
+  c.clearRect(0, 0, 400, 680);
+  if (!["play", "pause", "draft", "lost", "won"].includes(state)) return;
+  paint(
+    c,
+    screen,
+    {
+      time,
+      ice,
+      age,
+      deck,
+      heroPos,
+      damageFlash,
+      curse,
+      enemies,
+      round,
+      flight,
+      chain,
+      combo,
+      rush,
+    },
+    label,
+  );
+  for (const a of pads) {
+    if (a.level >= B.towerCap && !(a.jam > age)) continue;
+    const { x, y } = screen(a.x, a.y, a.level ? 4.8 : 0),
+      ok = purse >= a.cost;
+    c.save();
+    c.translate(x, y);
+    if (ok && !a.level)
+      c.scale(1 + Math.sin(time * 4) * 0.045, 1 + Math.sin(time * 4) * 0.045);
+    c.fillStyle = ok ? "#124734bd" : "#30284599";
+    c.strokeStyle = ok ? "#fff5b0" : "#fff9";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.roundRect(-22, -14, 44, 28, 6);
+    c.fill();
+    c.setLineDash(a.level ? [] : [6, 3]);
+    c.lineDashOffset = -time * 8;
+    c.stroke();
+    c.setLineDash([]);
+    if (!a.level) label(0, -18, B.towerNames[a.kind], B.towerColors[a.kind]);
+    label(
+      0,
+      5,
+      a.jam > age ? "Fix!" : (a.level ? "↑" : "●") + a.cost,
+      a.jam > age ? "#ff8b94" : ok ? "#ffe868" : "#fff",
+    );
+    c.restore();
+  }
+  if (wave >= 2) {
+    const a = screen(gate.x, gate.y, gate.hp ? 3.7 : 0);
+    if (gate.hp < B.gateMax) {
+      c.fillStyle = "#32243fd9";
+      c.beginPath();
+      c.roundRect(a.x - 39, a.y - 13, 78, 25, 11);
+      c.fill();
+      label(
+        a.x,
+        a.y + 5,
+        (gate.hp ? "Fix " : "Gate ") + "●" + B.gateCost,
+        purse >= B.gateCost ? "#ffde6e" : "white",
+      );
+    }
+    if (gate.hp) {
+      c.fillStyle = "#2e1a42";
+      c.fillRect(a.x - 26, a.y + 14, 52, 6);
+      c.fillStyle = "#7affa0";
+      c.fillRect(a.x - 25, a.y + 15, (50 * gate.hp) / B.gateMax, 4);
+    }
+  }
+  if (treasure && age >= B.burstDelay) {
+    const { x, y } = screen(treasure.x, treasure.y);
+    circle(x, y, 17 + Math.sin(time * 7) * 2, "#ffb32f");
+    circle(x, y, 14, "#be5d2f");
+    label(x, y + 5, "★", "#fff07a");
+    label(x, y - 23, "Rush!", "#fff2ab");
+  }
+  if (curse)
+    for (const zone of curse.zones) {
+      const { x, y } = screen(zone.x, zone.y),
+        r = screen(zone.x + B.curseRadius, zone.y).x - x;
+      c.fillStyle = "#ff25585e";
+      c.strokeStyle = "#ff1749";
+      c.lineWidth = 3;
+      c.beginPath();
+      c.ellipse(x, y, r, r * 0.79, 0, 0, 7);
+      c.fill();
+      c.stroke();
+      if (zone === curse.zones[0]) label(x, y - r, "Dodge!", "#fff");
+    }
+  if (destination) {
+    const { x, y } = screen(destination.x, destination.y);
+    c.strokeStyle = "white";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.ellipse(x, y, 15, 10, 0, 0, 7);
+    c.stroke();
+  }
+  for (const m of enemies)
+    if (m.hp < m.max || m.type === 3) {
+      const { x, y } = screen(m.x, m.y, m.r * 2.7),
+        w = 30 * m.r;
+      c.fillStyle = "#281c39";
+      c.fillRect(x - w / 2, y, w, 5);
+      c.fillStyle = ice ? "#83faff" : "#ff6991";
+      c.fillRect(x - w / 2 + 1, y + 1, (w - 2) * Math.max(0, m.hp / m.max), 3);
+    }
+  for (const m of enemies)
+    if (m.windup) {
+      const q = screen(m.x, m.y, 2);
+      label(q.x, q.y, "!", "#ff5252");
+    }
+  if (sweep)
+    label(
+      200,
+      125,
+      "Collect the gold!  " + Math.ceil(B.collectionTime - sweep),
+      "#ffed8a",
+    );
+  if (wave === 1 && age > 4 && !stats.gold && coins.length && !sweep)
+    label(200, 112, "Run over the coins to collect", "#ffeb99");
+  label(25, 92, night > 0.5 ? "☾" : "☀", "#fff2ab");
+  c.fillStyle = "#271f42";
+  c.fillRect(16, 65, 368, 6);
+  c.fillStyle = "#ffe57b";
+  c.fillRect(17, 66, (366 * (total - left - enemies.length)) / total, 4);
+  const marker = screen(heroPos.x, heroPos.y, 1.3 + (heroPos.jump || 0));
+  for (const f of fx) {
+    f.life -= dt;
+    c.globalAlpha = Math.max(0, Math.min(1, f.life * 4));
+    const pos = screen(f.x, f.y, 0.8);
+    if (f.arc) {
+      const end = screen(f.arc.x, f.arc.y, 0.8);
+      c.strokeStyle = "#befaff";
+      c.lineWidth = 3;
+      c.beginPath();
+      c.moveTo(pos.x, pos.y);
+      c.lineTo((pos.x + end.x) / 2 + 7, (pos.y + end.y) / 2 - 6);
+      c.lineTo(end.x, end.y);
+      c.stroke();
+      continue;
+    }
+
+    if (f.ring) {
+      c.strokeStyle = f.color;
+      c.lineWidth = f.life * 40;
+      c.beginPath();
+      c.arc(pos.x, pos.y, (0.56 - f.life) * 1100, 0, 7);
+      c.stroke();
+      continue;
+    }
+    f.dx = (f.dx || 0) + f.vx * dt;
+    f.dy = (f.dy || 0) + f.vy * dt;
+    const x = pos.x + f.dx,
+      y = pos.y + f.dy;
+    if (!f.label && Math.hypot(x - marker.x, y - marker.y) < 20)
+      c.globalAlpha *= 0.2;
+    if (f.label)
+      label(Math.max(42, Math.min(358, x)), y - 14, f.label, f.color);
+    else {
+      f.vy += 250 * dt;
+      circle(x, y, Math.max(0, f.life * 7), f.color);
+    }
+  }
+  fx = fx.filter((f) => f.life > 0);
+  c.globalAlpha = 1;
+  if (state === "play") {
+    c.save();
+    c.translate(marker.x, marker.y - 32 + Math.sin(time * 5) * 2);
+    c.beginPath();
+    c.moveTo(-8, -5);
+    c.lineTo(0, -2);
+    c.lineTo(8, -5);
+    c.lineTo(0, 5);
+    c.closePath();
+    c.lineJoin = "round";
+    c.lineWidth = 3.5;
+    c.strokeStyle = "#40204a";
+    c.stroke();
+    c.fillStyle = "#fff6ae";
+    c.fill();
+    c.restore();
+  }
+  if (state !== "play") {
+    if ((state === "draft" || state === "won") && time - transition < 3) {
+      const u = time - transition;
+      for (let i = 0; i < 80; i++) {
+        c.save();
+        c.translate(
+          (i * 159 + Math.sin(i + u * 5) * 21) % 415,
+          u * 340 - ((i * 29) % 430),
+        );
+        c.rotate(i + u * 6);
+        c.fillStyle = ["#ffd735", "#ff5995", "#9dfffc", "#d2a3ff"][i % 4];
+        c.fillRect(-3, -6, 6, 12);
+        c.restore();
+      }
+    }
+    c.fillStyle = "#17143188";
+    c.fillRect(0, 0, 400, 680);
+  }
+}
+let last = performance.now();
+function frame(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
+  last = now;
+  if (state !== "pause") time += dt;
+  if (state === "play") update(dt);
+  draw(state === "pause" ? 0 : dt);
+  requestAnimationFrame(frame);
+}
+show("home");
+requestAnimationFrame(frame);
+if (TEST)
+  window.testGame = {
+    tuneEclipse: (hp, speed) => {
+      B.hardHp = hp;
+      B.hardSpeed = speed;
+    },
+    jump: (n) => {
+      wave = n;
+      newWave();
+    },
+    preview: (n = 4) => {
+      wave = n;
+      purse = n === 4 ? 15 : 100;
+      if (n > 4) {
+        save.outfit = n === 8 ? 1 : 2;
+        deck[6] = 1;
+        deck[3] = 1;
+      }
+      deck[0] = 1;
+      deck[1] = 1;
+      deck[2] = 1;
+      newWave();
+    },
+    update,
+    draw,
+    begin,
+    show,
+    snapshot: () => ({
+      state,
+      wave,
+      hp,
+      heroPos,
+      pads,
+      enemies,
+      purse,
+      save,
+      age,
+      curse,
+      treasure,
+      rush,
+      stats,
+      perfect,
+      deck,
+      flight,
+      dash,
+      coins,
+      night,
+      bolts,
+      sweep,
+      gate,
+    }),
+    pad: (i) => screen(pads[i].x, pads[i].y),
+    go: (a) => {
+      destination = a;
+      aim = {};
+    },
+    seed: (s) => {
+      time = 0;
+      let d = s;
+      draftRandom = () =>
+        (d = (Math.imul(d, 1103515245) + 12345) >>> 0) / 4294967296;
+      random = () =>
+        (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
+    },
+  };
