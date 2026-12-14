@@ -390,15 +390,15 @@ export function arsenal(T, scene) {
   return function tick(pads, bolts, time, season, height) {
     for (const m of batches) m.count = 0;
     for (const rig of rigs) if (rig) rig.root.visible = false;
-    for (const p of pads) {
+    for (const [slot, p] of pads.entries()) {
       if (!p.level) continue;
       const k = p.kind,
         tint = balance.towerColors[k];
-      if (!rigs[k]) {
-        rigs[k] = turret(T, k);
-        scene.add(rigs[k].root);
+      if (!rigs[slot]) {
+        rigs[slot] = turret(T, k);
+        scene.add(rigs[slot].root);
       }
-      const { root, body, core, orbit } = rigs[k];
+      const { root, body, core, orbit } = rigs[slot];
       root.visible = true;
       const floor = height(p.x, p.y, season);
       const age = Math.max(0, time - (p.born ?? -1));

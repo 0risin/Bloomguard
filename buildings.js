@@ -216,7 +216,9 @@ export function building(T, type, level = 1) {
     heart(0, 2.72, 1.72, 0.92);
   } else if (type === 1) {
     const y = 2.7 + 0.25 * (level - 1),
-      magic = [0, 0x21ecff, 0xd78aff, 0xff5588][level];
+      magic = [0, 0x21ecff, 0xd78aff, 0xff5588, 0xffcb37, 0x71ffd9, 0xffffff][
+        level
+      ];
     drum(shadow, 0, 0.12, 0, 0.86, 0.24, 0.8, 8);
     drum(stone, 0, 0.37, 0, 0.77, 0.32, 0.6, 8);
     drum(cream, 0, (y - 0.38) / 2, 0, 0.57, y - 1.32, 0.42, 8);

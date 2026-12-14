@@ -309,3 +309,126 @@ button.row {
 .home:has([data-id="continue"]) .gold {
   font-size: 6cqw;
 }
+.atlas {
+  background: radial-gradient(
+    ellipse at 50% 32%,
+    color-mix(in srgb, var(--t) 42%, #232041),
+    #191532 62%
+  );
+  border-color: var(--t);
+}
+.atlas small {
+  color: var(--t);
+  letter-spacing: 0.35cqw;
+}
+.nav,
+.nodes {
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+  justify-content: center;
+}
+.atlas .nav h2 {
+  flex: 1;
+  font-size: 6cqw;
+  margin: 0;
+}
+.atlas .nav button {
+  width: 13%;
+  font-size: 6cqw;
+}
+.atlas .nav:last-child button {
+  width: 48%;
+  font-size: 4cqw;
+}
+.planet {
+  font-size: 14cqw;
+  line-height: 24cqw;
+  width: 24cqw;
+  margin: 4cqw auto;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 30% 20%,
+    white,
+    var(--t) 30%,
+    #402561 85%
+  );
+  box-shadow: 0 0 8cqw var(--t);
+  animation: float 4s infinite;
+}
+.nodes {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2cqw;
+}
+.nodes button {
+  font-size: 3.7cqw;
+  padding: 3cqw 0;
+  border-radius: 50%;
+  border-color: var(--t);
+}
+.nodes button:disabled {
+  opacity: 0.55;
+}
+.wardrobe > div {
+  flex-wrap: wrap;
+  row-gap: 2cqw;
+}
+.wardrobe button.fabric {
+  width: 19%;
+  padding: 1cqw 0;
+}
+.home button[data-id="atlas"] {
+  background: linear-gradient(#7852ba, #443579);
+  color: #fff3a6;
+}
+#super {
+  position: absolute;
+  bottom: 18%;
+  right: 3%;
+  font-size: 3.5cqw;
+  color: #ffe46e;
+  background: #28213fdd;
+}
+#super:disabled {
+  opacity: 0.85;
+}
+#hint strong {
+  font-size: clamp(4cqw, 5.6cqw, 7cqw);
+}
+.atlas {
+  padding: 4cqw;
+}
+.atlas .planet {
+  width: 21cqw;
+  line-height: 21cqw;
+  margin: 3cqw auto;
+}
+.wardrobe .family {
+  margin: 1cqw auto;
+  gap: 2cqw;
+  flex-wrap: nowrap;
+}
+.family button {
+  flex: 1;
+  font-size: 4cqw;
+  padding: 1cqw;
+}
+.wardrobe p {
+  margin: 1cqw;
+}
+.wardrobe i {
+  height: 6cqw;
+  width: 6cqw;
+}
+.wardrobe {
+  padding: 3cqw;
+}
+.home button[data-id="winter"] {
+  background: linear-gradient(#e54260, #9c173e);
+  color: #fff7c6;
+}
+.family button {
+  font-size: 3.3cqw;
+  white-space: nowrap;
+}

@@ -56,13 +56,29 @@ export function animateActor(
       body.rotation.y = -stride * 0.15 + reach * 0.22;
       body.rotation.z = breath * 0.033 - stride * 0.075;
       body.rotation.x += 0.12 * Math.abs(stride) - reach * 0.16;
+      if (o.userData.human) rig.head.scale.setScalar(0.91);
       rig.head.rotation.z = 0.08 * breath + 0.12 * wave;
       rig.head.rotation.y = home ? 0.23 * Math.sin(t * 1.9) : stride * 0.07;
-      rig.head.position.y = 0.803 + 0.016 * breath - 0.023 * spring;
+      rig.head.position.y =
+        (o.userData.ruby
+          ? 1.39
+          : o.userData.human
+            ? 1.24
+            : rig.tail
+              ? 1.04
+              : 0.803) +
+        0.016 * breath -
+        0.023 * spring;
       rig.head.rotation.x = home ? -0.14 : -0.04;
+      if (rig.tail) {
+        rig.tail.rotation.x = 0.18 * breath;
+        rig.tail.rotation.y = 0.35 * Math.sin(t * 3);
+        rig.body.scale.y *= home ? 0.97 : 1;
+      }
       rig.charm.position.y =
         rig.charm.userData.rest + 0.037 * breath + 0.055 * reach;
-      rig.charm.rotation.y = t * 2;
+      rig.charm.rotation.y =
+        rig.tail || o.userData.human ? 0.3 * Math.sin(t * 2) : t * 2;
       rig.charm.rotation.z = 0.18 * Math.sin(t * 5);
       rig.charm.scale.setScalar(1 + 0.14 * Math.sin(t * 4) + 0.48 * reach);
       rig.eyes.scale.y = 1 - 0.94 * Math.max(0, Math.cos(2.15 * t - 2.6)) ** 90;
@@ -287,38 +303,163 @@ function sculpt(T, type, bossTint, outfit) {
     paint(g, gold, x, y, z, 0.42, 0);
     jewel(butter, x + 0.34 * r, y + 0.13 * r, z, 0.38 * r);
   }
-  const skin = [0x9f4ae6, 0xfa5058, 0x353351, bossTint, 0x80e8ec, white][type];
+  const cat = hero && ["Loaf", "Noël"].includes(style),
+    ruby = hero && style === "Ruby",
+    cocoa = hero && style === "Cocoa",
+    human = ruby || cocoa;
+  root.userData.human = human;
+  root.userData.ruby = ruby;
+  const skin = ruby
+    ? 0xffcfb2
+    : cocoa
+      ? 0xdc966c
+      : [0x9f4ae6, 0xfa5058, 0x353351, bossTint, 0x80e8ec, white][type];
   if (hero) {
     select("cape", 0, 0.54, -0.22);
-    cone(Number(outfit[2]), 0, 0.39, -0.23, 0.22, 0.46, 0.54, 0, 0.28);
-    // Gold hem and embroidered stars following the cape's tilted lower rim.
-    cone(gold, 0, 0.158, -0.297, 0.433, 0.458, 0.046, 0, 0.28);
-    for (let i = -3; i <= 3; i++) {
-      const a = i * 0.416;
-      jewel(
-        i % 2 ? butter : gold,
-        0.418 * Math.sin(a),
-        0.223 + 0.115 * Math.cos(a),
-        -0.28 - 0.409 * Math.cos(a),
-        0.039,
-        1.58,
-        a * 0.27,
-      );
+    if (cat) {
+      pair((s) => {
+        egg(
+          0xce193c,
+          0.14 * s,
+          0.47,
+          -0.51,
+          0.125,
+          0.054,
+          0.435,
+          s * 0.22,
+          -0.26,
+        );
+        egg(gold, 0.14 * s, 0.38, -0.846, 0.125, 0.044, 0.055);
+      });
+      select("tail", -0.28, 0.26, -0.6);
+      for (let i = 0; i < 13; i++) {
+        const t = i / 12;
+        egg(
+          0x302336,
+          -0.28 - 0.235 * Math.sin(t * 2.7),
+          0.26 + 0.2 * t,
+          -0.6 + t * 0.96,
+          0.077,
+          0.077,
+          0.08,
+        );
+      }
+    } else {
+      cone(Number(outfit[2]), 0, 0.39, -0.23, 0.22, 0.46, 0.54, 0, 0.28);
+      // Gold hem and embroidered stars following the cape's tilted lower rim.
+      cone(gold, 0, 0.158, -0.297, 0.433, 0.458, 0.046, 0, 0.28);
+      for (let i = -3; i <= 3; i++) {
+        const a = i * 0.416;
+        jewel(
+          i % 2 ? butter : gold,
+          0.418 * Math.sin(a),
+          0.223 + 0.115 * Math.cos(a),
+          -0.28 - 0.409 * Math.cos(a),
+          0.039,
+          1.58,
+          a * 0.27,
+        );
+      }
+      egg(0x743c41, 0, 0.462, -0.584, 0.209, 0.191, 0.105);
+      egg(0xb86737, 0, 0.518, -0.648, 0.203, 0.104, 0.067);
+      egg(gold, 0, 0.48, -0.716, 0.052, 0.054, 0.022);
+      egg(mint, -0.22, 0.456, -0.517, 0.09, 0.104, 0.093);
+      cone(gold, -0.22, 0.55, -0.517, 0.055, 0.052, 0.05);
+      cone(0x905539, -0.22, 0.597, -0.517, 0.043, 0.039, 0.047);
+      egg(white, -0.254, 0.488, -0.594, 0.022, 0.03, 0.015);
     }
-    egg(0x743c41, 0, 0.462, -0.584, 0.209, 0.191, 0.105);
-    egg(0xb86737, 0, 0.518, -0.648, 0.203, 0.104, 0.067);
-    egg(gold, 0, 0.48, -0.716, 0.052, 0.054, 0.022);
-    egg(mint, -0.22, 0.456, -0.517, 0.09, 0.104, 0.093);
-    cone(gold, -0.22, 0.55, -0.517, 0.055, 0.052, 0.05);
-    cone(0x905539, -0.22, 0.597, -0.517, 0.043, 0.039, 0.047);
-    egg(white, -0.254, 0.488, -0.594, 0.022, 0.03, 0.015);
     select("body");
-    cone(0x7d3940, 0, 0.274, 0, 0.327, 0.313, 0.068);
-    egg(gold, 0, 0.27, 0.325, 0.075, 0.05, 0.024);
-    egg(Number(outfit[1]), 0, 0.33, 0, 0.32, 0.32, 0.31);
+    if (human) {
+      pair((s) =>
+        egg(
+          0x302038,
+          s * (ruby ? 0.175 : 0.15),
+          ruby ? 0.344 : 0.28,
+          0,
+          ruby ? 0.193 : 0.135,
+          ruby ? 0.294 : 0.234,
+          ruby ? 0.201 : 0.15,
+        ),
+      );
+      cone(
+        main,
+        0,
+        ruby ? 0.706 : 0.545,
+        0,
+        ruby ? 0.318 : 0.28,
+        ruby ? 0.185 : 0.26,
+        0.36,
+      );
+      egg(
+        main,
+        0,
+        ruby ? 0.8 : 0.65,
+        0.048,
+        ruby ? 0.37 : 0.315,
+        0.194,
+        ruby ? 0.327 : 0.235,
+      );
+      cone(
+        gold,
+        0,
+        ruby ? 0.556 : 0.422,
+        0,
+        ruby ? 0.22 : 0.275,
+        ruby ? 0.225 : 0.277,
+        0.046,
+      );
+      pair((s) =>
+        egg(
+          cocoa ? white : gold,
+          s * 0.092,
+          0.747,
+          0.204,
+          0.062,
+          0.105,
+          0.035,
+          -s * 0.7,
+        ),
+      );
+      if (ruby) {
+        cone(main, 0, 0.49, 0, 0.212, 0.367, 0.115);
+        pair((s) => {
+          egg(0x226561, s * 0.13, 0.809, 0.12, 0.194, 0.155, 0.249);
+          egg(gold, s * 0.104, 0.89, 0.316, 0.145, 0.013, 0.012, s * 0.42);
+        });
+        jewel(0xefffbc, 0, 0.845, 0.355, 0.043);
+        cone(gold, 0, 0.431, 0, 0.363, 0.369, 0.021);
+      }
+    } else if (cat) {
+      egg(white, 0, 0.36, 0, 0.312, 0.342, 0.282);
+      cone(0xd41b34, 0, 0.59, 0, 0.349, 0.32, 0.147);
+      cone(0x144450, 0, 0.369, 0, 0.297, 0.309, 0.293);
+      cone(gold, 0, 0.249, 0, 0.316, 0.32, 0.05);
+      pair((s) => {
+        egg(gold, s * 0.275, 0.534, 0.03, 0.151, 0.093, 0.149);
+        egg(accent, s * 0.275, 0.576, 0.043, 0.131, 0.079, 0.13);
+      });
+      jewel(0x23ffe3, 0, 0.535, 0.354, 0.068);
+    } else {
+      cone(0x7d3940, 0, 0.274, 0, 0.327, 0.313, 0.068);
+      egg(gold, 0, 0.27, 0.325, 0.075, 0.05, 0.024);
+      egg(Number(outfit[1]), 0, 0.33, 0, 0.32, 0.32, 0.31);
+    }
     pair((s) => {
-      select(s < 0 ? "armL" : "armR", s * 0.22, 0.38, 0.07);
-      egg(Number(outfit[1]), s * 0.22, 0.38, 0.57, 0.099, 0.099, 0.56);
+      select(
+        s < 0 ? "armL" : "armR",
+        s * 0.22,
+        ruby ? 0.78 : human ? 0.63 : cat ? 0.51 : 0.38,
+        0.07,
+      );
+      egg(
+        Number(outfit[1]),
+        s * 0.22,
+        ruby ? 0.78 : human ? 0.63 : cat ? 0.51 : 0.38,
+        0.57,
+        0.099,
+        0.099,
+        0.56,
+      );
       select(s < 0 ? "footL" : "footR", s * 0.19, 0.112, 0.12);
       egg(0x63374c, s * 0.19, 0.055, 0.134, 0.15, 0.053, 0.194);
       egg(accent, s * 0.19, 0.116, 0.14, 0.146, 0.1, 0.186);
@@ -326,7 +467,7 @@ function sculpt(T, type, bossTint, outfit) {
       egg(white, s * 0.19, 0.212, 0.085, 0.138, 0.047, 0.142);
       jewel(butter, s * 0.19, 0.145, 0.304, 0.032);
       select(s < 0 ? "hand" : "wand", s * 0.33, 0.38, 0.16);
-      egg(white, s * 0.33, 0.38, 0.16, 0.12, 0.15, 0.13);
+      egg(skin, s * 0.33, 0.38, 0.16, 0.12, 0.15, 0.13);
       if (s < 0) egg(0xff9aa9, -0.33, 0.39, 0.283, 0.061, 0.072, 0.022);
     });
     cone(0x975044, 0.42, 0.653, 0.23, 0.041, 0.045, 1.04);
@@ -360,7 +501,8 @@ function sculpt(T, type, bossTint, outfit) {
     else if (style === "Mint") heart(0.42, 1.218, 0.367, 0.085);
     else jewel(accent, 0.42, 1.218, 0.37, 0.075);
     select("body");
-    heart(0, 0.37, 0.325, 0.125);
+    if (human) jewel(gold, 0, ruby ? 0.56 : 0.421, 0.285, 0.056);
+    else heart(0, 0.37, 0.325, 0.125);
   } else if (ghost) {
     select("skirt");
     for (let i = 0; i < 7; i++) {
@@ -429,26 +571,109 @@ function sculpt(T, type, bossTint, outfit) {
   orient
     .makeRotationX(hero ? -0.41 : -0.53)
     .setPosition(0, hero ? 0.803 : bat || ghost ? 0.712 : 0.517, 0);
-  egg(skin, 0, 0, 0, 0.495, 0.448, 0.453);
+  if (cat) {
+    const skull = new T.SphereGeometry(1, 40, 28),
+      v = skull.attributes.position;
+    for (let i = 0; i < v.count; i++) {
+      const x = v.getX(i),
+        y = v.getY(i),
+        z = v.getZ(i);
+      const jaw = Math.max(0, -y);
+      v.setXYZ(
+        i,
+        x * 0.487 * (1 - 0.25 * jaw + 0.04 * y),
+        y * 0.427,
+        z * 0.417 + Math.max(0, z) * jaw * 0.126,
+      );
+    }
+    skull.computeVertexNormals();
+    paint(skull, skin, 0, 0, 0, 0, 0);
+    egg(white, 0, -0.196, 0.366, 0.172, 0.143, 0.124);
+    egg(white, 0, -0.102, 0.404, 0.08, 0.134, 0.076);
+  } else
+    egg(skin, 0, 0, 0, human ? 0.461 : 0.495, human ? 0.484 : 0.448, 0.453);
+  if (human)
+    pair((s) => {
+      egg(white, s * 0.18, 0.004, 0.416, 0.106, 0.091, 0.045);
+      egg(0x422129, s * 0.18, 0, 0.443, 0.078, 0.088, 0.024);
+    });
   pair((s) => {
     if (hero) select("eyes", 0, 0.803, 0, "head");
-    egg(bug ? butter : ink, s * 0.184, 0, 0.414, 0.075, 0.113, 0.048, 0, 0);
+    if (cat) {
+      // The eyelid corners taper along a curved surface. Keep both lids on the blink pivot.
+      function almond(radius, h, depth, tint) {
+        const g = new T.PlaneGeometry(2, 2, 24, 8),
+          p = g.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          const u = p.getX(i),
+            v = p.getY(i),
+            x = s * 0.185 + u * radius;
+          const arc = Math.pow(Math.max(0, 1 - u * u), 0.8);
+          p.setXYZ(
+            i,
+            x,
+            0.01 + s * 0.026 * u + arc * h * (v - 0.09),
+            depth - 0.91 * x * x + 0.014 * arc * (1 - v * v),
+          );
+        }
+        g.computeVertexNormals();
+        paint(g, tint, 0, 0, 0, 0, 0);
+      }
+      almond(0.125, 0.079, 0.443, 0x382735);
+      almond(0.107, 0.062, 0.453, 0x8eae57);
+      egg(0xc3ce6b, s * 0.185, -0.026, 0.436, 0.059, 0.034, 0.014);
+      egg(0x171427, s * 0.185, 0.005, 0.453, 0.023, 0.064, 0.013);
+      egg(white, s * 0.185 - 0.017, 0.031, 0.467, 0.015, 0.016, 0.009);
+      select("head");
+      for (let j = 0; j < 3; j++)
+        egg(
+          0xb49595,
+          s * 0.31,
+          -0.17 - j * 0.042,
+          0.345,
+          0.169,
+          0.004,
+          0.008,
+          s * (0.18 - j * 0.18),
+        );
+      return;
+    }
+    egg(
+      bug ? butter : ink,
+      s * 0.184,
+      0,
+      0.414,
+      human ? 0.057 : 0.075,
+      human ? 0.079 : 0.113,
+      0.048,
+      0,
+      0,
+    );
     egg(0xffffff, s * 0.184 - 0.015, 0.039, 0.458, 0.024, 0.029, 0.012);
     if (hero) {
-      egg(0x734572, s * 0.184, -0.055, 0.45, 0.045, 0.032, 0.011);
+      egg(
+        human ? 0x834326 : 0x734572,
+        s * 0.184,
+        -0.055,
+        0.45,
+        0.045,
+        0.032,
+        0.011,
+      );
       egg(white, s * 0.184 + 0.027, -0.03, 0.462, 0.011, 0.013, 0.008);
       select("head");
-      for (let j = 0; j < 2; j++)
-        egg(
-          0x834666,
-          s * 0.423,
-          -0.073 - j * 0.056,
-          0.236,
-          0.13,
-          0.009,
-          0.012,
-          s * (0.13 - j * 0.35),
-        );
+      if (!human)
+        for (let j = 0; j < 2; j++)
+          egg(
+            0x834666,
+            s * 0.423,
+            -0.073 - j * 0.056,
+            0.236,
+            0.13,
+            0.009,
+            0.012,
+            s * (0.13 - j * 0.35),
+          );
       egg(0xffc7cf, s * 0.284, -0.088, 0.38, 0.023, 0.012, 0.007);
     }
     if (!bug)
@@ -464,7 +689,177 @@ function sculpt(T, type, bossTint, outfit) {
     if (!hero && !ghost)
       egg(ink, s * 0.168, 0.11, 0.419, 0.107, 0.032, 0.031, s * 0.43);
   });
-  if (hero) {
+  if (human || cat) {
+    const hair = ruby ? 0xad311a : 0x261726;
+    if (cat) {
+      pair((s) => {
+        egg(white, s * 0.061, -0.185, 0.451, 0.089, 0.07, 0.061);
+        egg(ink, s * 0.034, -0.221, 0.509, 0.044, 0.009, 0.009, s * 0.28);
+      });
+      cone(0xf2999f, 0, -0.159, 0.516, 0.046, 0.009, 0.052);
+    } else {
+      egg(hair, 0, 0.13, -0.169, 0.543, 0.466, 0.493);
+      egg(skin, 0, -0.072, 0.445, 0.038, 0.033, 0.023);
+      pair((s) => {
+        egg(
+          hair,
+          s * 0.194,
+          0.159,
+          0.414,
+          0.118,
+          cocoa ? 0.032 : 0.019,
+          0.02,
+          s * 0.09,
+        );
+        egg(skin, s * 0.478, -0.047, 0, 0.082, 0.117, 0.077);
+      });
+      if (cocoa) {
+        for (let j = 0; j < 20; j++) {
+          const a = j * 2.4,
+            r = Math.sqrt(j / 20);
+          egg(
+            j % 3 ? 0x211620 : 0x36212b,
+            0.406 * r * Math.sin(a),
+            0.426 + 0.176 * r * Math.cos(a),
+            0.285 - 0.06 * Math.sin(j),
+            0.105,
+            0.115,
+            0.118,
+          );
+        }
+        pair((s) => {
+          egg(hair, s * 0.413, 0.147, 0.117, 0.077, 0.193, 0.112);
+          for (let j = 0; j <= 10; j++) {
+            const a = j * 0.115;
+            egg(
+              0x41232a,
+              s * 0.389 * Math.sin(a),
+              -0.396 * Math.cos(a),
+              0.205,
+              0.07,
+              0.058,
+              0.061,
+              s * a,
+            );
+          }
+          egg(
+            0x553239,
+            s * 0.143,
+            -0.279,
+            0.339,
+            0.067,
+            0.102,
+            0.039,
+            -s * 0.6,
+          );
+        });
+        for (let i = -4; i <= 4; i++)
+          egg(
+            i % 2 ? 0x301b22 : hair,
+            i * 0.109,
+            0.39 - i * i * 0.009,
+            0.168,
+            0.162,
+            0.148,
+            0.19,
+            i * 0.26,
+          );
+        pair((s) => {
+          paint(
+            new T.TorusGeometry(0.166, 0.017, 7, 28).scale(1, 0.82, 1),
+            0xf6c385,
+            s * 0.194,
+            0.008,
+            0.487,
+            0,
+            0,
+          );
+          egg(
+            0xffedbb,
+            s * 0.194 - 0.08,
+            0.122,
+            0.495,
+            0.04,
+            0.012,
+            0.009,
+            0.5,
+          );
+          egg(hair, s * 0.081, -0.137, 0.442, 0.105, 0.026, 0.018, -s * 0.31);
+          egg(hair, s * 0.165, -0.2, 0.385, 0.026, 0.082, 0.024, s * 0.33);
+        });
+        egg(gold, 0, 0.04, 0.485, 0.053, 0.013, 0.012);
+        egg(0xa34b44, 0, -0.2, 0.41, 0.089, 0.027, 0.032);
+        egg(hair, 0, -0.27, 0.357, 0.136, 0.08, 0.048);
+      } else {
+        pair((s) => {
+          egg(ink, s * 0.236, 0.066, 0.443, 0.08, 0.019, 0.016, s * 0.51);
+          egg(
+            0xec4966,
+            s * 0.041,
+            -0.168,
+            0.432,
+            0.062,
+            0.033,
+            0.025,
+            s * 0.24,
+          );
+          for (let k = 0; k < 4; k++)
+            egg(
+              k % 2 ? 0xa82a19 : 0xe75a24,
+              s * (0.42 + 0.04 * k),
+              -0.176 - 0.084 * k,
+              -0.146,
+              0.116,
+              0.445,
+              0.195,
+              s * (0.18 - k * 0.11),
+            );
+          egg(
+            0xee7935,
+            s * 0.106,
+            0.446,
+            0.223,
+            0.182,
+            0.107,
+            0.166,
+            -s * 0.61,
+          );
+          egg(0xd94e1c, s * 0.431, 0.01, -0.02, 0.167, 0.56, 0.241, s * 0.14);
+          egg(0xff7531, s * 0.437, 0.145, 0.116, 0.048, 0.29, 0.063, s * 0.36);
+          egg(0xd34b1b, s * 0.205, 0.38, 0.222, 0.307, 0.136, 0.164, -s * 0.48);
+        });
+        egg(0xfc637b, 0, -0.201, 0.423, 0.083, 0.033, 0.022);
+        flower(-0.394, 0.32, 0.27, 0.12, white);
+      }
+    }
+    pair((s) => {
+      select(s < 0 ? "earL" : "earR", s * 0.31, 1.05, -0.13, "head");
+      if (cat) {
+        cone(white, s * 0.31, 0.382, -0.03, 0.013, 0.212, 0.472, -s * 0.372);
+        cone(
+          0xe99e9a,
+          s * 0.327,
+          0.398,
+          0.053,
+          0.004,
+          0.132,
+          0.308,
+          -s * 0.372,
+        );
+      } else if (ruby) {
+        egg(hair, s * 0.473, -0.319, -0.13, 0.14, 0.407, 0.161, s * 0.22);
+        jewel(gold, s * 0.477, -0.166, 0.164, 0.044);
+      } else jewel(gold, s * 0.505, -0.114, 0.061, 0.035);
+    });
+    if (style === "Noël") {
+      select("head");
+      egg(white, 0, 0.38, 0, 0.411, 0.09, 0.396);
+      cone(0xdd0a28, 0.062, 0.561, 0, 0.054, 0.348, 0.365, -0.36);
+      egg(white, 0.167, 0.771, 0, 0.088, 0.091, 0.092);
+    }
+    select("charm", 0, 1.393, -0.24, "head");
+    heart(0, style === "Noël" ? 0.924 : 0.742, 0.01, 0.093);
+  } else if (hero) {
     pair((s) =>
       egg(ink, s * 0.033, -0.124, 0.435, 0.047, 0.016, 0.018, s * 0.34),
     );
@@ -476,7 +871,36 @@ function sculpt(T, type, bossTint, outfit) {
     });
     select("head");
     let charmY = 0.883;
-    if (style === "Peach") {
+    if (["Lagoon", "Orchid", "Onyx", "Aurora", "Royal"].includes(style)) {
+      const crown = style === "Royal",
+        thorn = style === "Onyx";
+      egg(main, 0, 0.37, -0.04, 0.47, 0.16, 0.39);
+      cone(gold, 0, 0.36, 0, 0.44, 0.42, 0.065);
+      for (let i = -2; i <= 2; i++) {
+        const x = i * 0.18,
+          z = 0.39 - Math.abs(i) * 0.08;
+        if (style === "Orchid")
+          flower(x, 0.49, z, i % 2 ? 0.13 : 0.18, i % 2 ? accent : main);
+        else if (style === "Lagoon")
+          egg(i % 2 ? white : main, x, 0.5, z, 0.1, 0.19, 0.085, -i * 0.35);
+        else
+          jewel(
+            i % 2 ? accent : main,
+            x,
+            0.52,
+            z,
+            0.11,
+            crown
+              ? 2.45 - Math.abs(i) * 0.45
+              : thorn
+                ? 1.4 + Math.abs(i) * 0.65
+                : 2,
+            -i * 0.22,
+          );
+      }
+      if (style === "Aurora") pair((s) => moon(s * 0.45, 0.54, 0.12, 0.17));
+      if (crown) heart(0, 0.52, 0.52, 0.1);
+    } else if (style === "Peach") {
       // Orchard beret, stem, leaves and oversized blossom.
       egg(main, 0, 0.424, -0.072, 0.489, 0.233, 0.397, -0.13);
       cone(accent, 0, 0.315, 0, 0.417, 0.391, 0.078);
@@ -607,16 +1031,22 @@ function sculpt(T, type, bossTint, outfit) {
     egg(ink, 0, -0.156, 0.423, 0.142, 0.08, 0.04);
     egg(0xff889c, 0, -0.19, 0.453, 0.078, 0.034, 0.018);
     select("crown", 0, 0.9, -0.2);
-    cone(gold, 0, 0.458, 0, 0.342, 0.276, 0.19);
-    cone(butter, 0, 0.385, 0, 0.316, 0.309, 0.06);
-    for (let i = 0; i < 6; i++) {
-      const a = (i * Math.PI) / 3;
-      const x = 0.264 * Math.sin(a),
-        z = 0.264 * Math.cos(a);
-      cone(gold, x, 0.621, z, 0.008, 0.153, 0.277);
-      egg(butter, x, 0.769, z, 0.053, 0.053, 0.053);
+    if (bossTint === "#df1847") {
+      egg(white, 0, 0.383, 0, 0.4, 0.117, 0.4);
+      cone(bossTint, 0, 0.582, 0, 0.02, 0.359, 0.447, 0.29);
+      egg(white, -0.09, 0.8, 0, 0.11, 0.11, 0.11);
+    } else {
+      cone(gold, 0, 0.458, 0, 0.342, 0.276, 0.19);
+      cone(butter, 0, 0.385, 0, 0.316, 0.309, 0.06);
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        const x = 0.264 * Math.sin(a),
+          z = 0.264 * Math.cos(a);
+        cone(gold, x, 0.621, z, 0.008, 0.153, 0.277);
+        egg(butter, x, 0.769, z, 0.053, 0.053, 0.053);
+      }
+      egg(0x02bdca, 0, 0.503, 0.346, 0.075, 0.105, 0.047);
     }
-    egg(0x02bdca, 0, 0.503, 0.346, 0.075, 0.105, 0.047);
   } else {
     pair((s) => {
       egg(ink, s * 0.047, -0.144, 0.432, 0.062, 0.019, 0.019, -s * 0.45);

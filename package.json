@@ -1,6 +1,8 @@
 {
   "private": true,
+  "type": "module",
   "scripts": {
+    "atlas": "node build.mjs && node build.mjs --test && node atlas-proof.mjs",
     "build": "node build.mjs",
     "test": "node build.mjs && node build.mjs --test && node verify.mjs && node gameplay-proof.mjs",
     "preview": "node build.mjs --test && node preview.mjs",

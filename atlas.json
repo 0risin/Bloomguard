@@ -1,0 +1,212 @@
+{
+  "worlds": [
+    [
+      "Rosewater Delta",
+      "✿",
+      "#ff86ae",
+      0,
+      [-5, 12, 5, 10, 1, 6, 5, 2, -2, -2],
+      "medic",
+      "Petal Queen"
+    ],
+    [
+      "Cinder Teeth",
+      "♨",
+      "#ff8746",
+      1,
+      [-4, 9, -2, 13, 5, 12, 5, 7, -2, 3],
+      "shell",
+      "Kiln King"
+    ],
+    [
+      "Glacier Crown",
+      "❄",
+      "#71ebff",
+      2,
+      [-5, 13, 0, 9, 6, 12, 3, 6, -3, 1],
+      "wing",
+      "White Gale"
+    ],
+    [
+      "Witchlight Fen",
+      "☽",
+      "#97eeac",
+      0,
+      [-6, 12, 3, 12, 5, 6, -2, 4, 3, 0],
+      "hex",
+      "Briar Witch"
+    ],
+    [
+      "Saffron Steps",
+      "☀",
+      "#ffd054",
+      1,
+      [-3, 9, 0, 13, 6, 11, 0, 5, 4, 0],
+      "wing",
+      "Sun Talon"
+    ],
+    [
+      "Amethyst Vault",
+      "♦",
+      "#ca92ff",
+      2,
+      [-4, 12, 6, 12, 5, 8, 1, 7, -2, 2],
+      "shell",
+      "Geode"
+    ],
+    [
+      "Coral Spiral",
+      "⚓",
+      "#46e6db",
+      0,
+      [-5, 13, 4, 12, 6, 7, 1, 2, -4, 0],
+      "medic",
+      "Reef Oracle"
+    ],
+    [
+      "Ember Circuit",
+      "ϟ",
+      "#ff695f",
+      1,
+      [-4, 13, 3, 9, 1, 5, 5, 2, 1, -2],
+      "hex",
+      "Volt Viper"
+    ],
+    [
+      "Astral Orchard",
+      "✧",
+      "#a2b3ff",
+      2,
+      [-6, 13, 4, 12, 6, 5, 0, 3, -4, -1],
+      "medic",
+      "Moon Eater"
+    ],
+    [
+      "Eclipse Heart",
+      "♥",
+      "#ff64be",
+      2,
+      [-4, 10, 2, 13, 6, 9, -1, 5, 4, 1],
+      "shell",
+      "Last Star"
+    ]
+  ],
+  "tips": {
+    "medic": "Green + heals the pack · burst it first",
+    "shell": "Armour resists bolts · chill or dash",
+    "wing": "Sky raiders fly straight to the keep",
+    "hex": "Violet leeches drain your Super"
+  },
+  "nodes": 10,
+  "waves": 10,
+  "pads": [
+    [5, 8, 24],
+    [4, -2, 32]
+  ],
+  "start": 24,
+  "hp": 2.05,
+  "ramp": 0.067,
+  "elitePace": 1.16,
+  "ascendSpeed": 1.22,
+  "pulseDamage": 1.5,
+  "empowered": 2,
+  "gateResistance": 0.6,
+  "formation": [2, 3, 5, 6, 7, 9, 10, 11],
+  "growth": 0.045,
+  "pace": 1.08,
+  "speedStep": 0.003,
+  "eliteEvery": 3,
+  "forge": [
+    ["Sky beacon", "Arc hunts fliers · +18% per rank", "ϟ", 145, 0.18],
+    ["Stoneworks", "+2 gate health per rank", "♜", 180, 2],
+    ["Dash school", "+15% dash power per rank", "➤", 235, 0.15],
+    ["Supply camp", "+5 starting gold per rank", "●", 300, 5],
+    ["Sun shrine", "+6% Super charge per rank", "☀", 425, 0.06]
+  ],
+  "ranks": 12,
+  "winter": {
+    "waves": 5,
+    "gift": 35,
+    "life": 155,
+    "reward": 450,
+    "titles": [
+      "Snowbell Bridge",
+      "Tinsel Trail",
+      "Peppermint Pass",
+      "Midnight Sleigh",
+      "The Gift Thief"
+    ]
+  },
+  "family": [
+    ["Loaf", "0xfffaf0", "0x356e75", 0],
+    ["Ruby", "0x14514c", "0xae263c", 0],
+    ["Cocoa", "0x222849", "0x574376", 0],
+    ["Noël", "0xfffaf0", "0xcb172c", 0]
+  ],
+  "wardrobe": [
+    ["Lagoon", "0x06cbf1", "0xffca39", 450],
+    ["Orchid", "0xff49ae", "0x44f9da", 980],
+    ["Onyx", "0x29233e", "0xff8c19", 1800],
+    ["Aurora", "0x73ffbf", "0x8950ff", 3200],
+    ["Royal", "0xffdf77", "0x4d1679", 6000]
+  ],
+  "duelLife": 320,
+  "duelRange": 4.8,
+  "duelDamage": 3,
+  "duelTime": 2.2,
+  "enrage": 0.5,
+  "heal": 0.19,
+  "healRadius": 3,
+  "healTime": 2.5,
+  "shell": 0.33,
+  "charge": 2.5,
+  "drain": 12,
+  "superTime": 5,
+  "prize": 220,
+  "rerollCost": 65,
+  "kit": 350,
+  "kitLife": 5,
+  "kitGold": 35,
+  "boost": 90,
+  "boostTime": 6,
+  "ascend": 4,
+  "sky": 1.55,
+  "late": 0.11,
+  "shotSpeed": 5,
+  "shotRadius": 0.74,
+  "shotDelay": 3.8,
+  "shotDamage": 2,
+  "shieldTime": 0.8,
+  "contracts": [
+    ["Harvest", "Extra gold on every pickup", { "loot": 1 }],
+    ["Blood moon", "Permanent night · faster raids", { "dark": 1 }],
+    [
+      "Glass keep",
+      "Half gate strength · quicker dashes",
+      { "wall": 0.5, "dash": 0.6 }
+    ],
+    ["Fever", "Fast waves · faster Super", { "pace": 1.25, "charge": 1.6 }],
+    [
+      "Long winter",
+      "Frost lasts longer · tougher foes",
+      { "ice": 1.6, "life": 1.18 }
+    ],
+    [
+      "Stampede",
+      "More reinforcements · richer drops",
+      { "extra": 2, "loot": 1 }
+    ],
+    [
+      "Blackout",
+      "Short tower range · stronger spells",
+      { "range": 0.68, "hero": 1.35 }
+    ],
+    ["Siege", "Extra armour · stronger towers", { "life": 1.45, "tower": 1.3 }],
+    [
+      "Meteor",
+      "Dash often · Nova recharges slowly",
+      { "dash": 0.45, "nova": 1.6 }
+    ],
+    ["Convergence", "Mixed raiders · rapid assault", { "mix": 1, "pace": 1.2 }]
+  ]
+}

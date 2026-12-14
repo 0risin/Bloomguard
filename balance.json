@@ -63,7 +63,7 @@
     [-5, 7, 15],
     [-5, -2, 20]
   ],
-  "towerCap": 3,
+  "towerCap": 6,
   "startGold": 5,
   "goal": 1,
   "buildRadius": 1.35,

@@ -1,6 +1,6 @@
 # Bloomguard
 
-**[Play Bloomguard in your browser](https://0risin.github.io/Bloomguard/)** · Tap Start to play in portrait mode. No installation needed.
+**[Play Bloomguard in your browser](https://0risin.github.io/Bloomguard/)** · Tap Play to play in portrait mode. No installation needed.
 
 Defend a tiny garden village through day and night. Guide Pip between branching raids, collect gold before it vanishes and build towers on the high ground.
 
@@ -20,3 +20,14 @@ Open the downloaded HTML in a WebGL 2 browser. The game runs locally with no acc
 ## Development
 
 Run `npm ci` and `npm run build` to generate `Bloomguard.html`. The source `index.html` is a build template. Run `npm test` with Chrome installed. See [the testing guide](Context/Game/CONTEXT.md) for campaign simulations and touch checks.
+
+## Star Atlas and Christmas
+
+Choose **Heroes** to play as Loaf, Ruby or Cocoa for free. Win the five-wave Christmas event to unlock Noël and earn 450 gold on your first victory.
+
+Star Atlas has ten worlds of ten islands each. Each island has nine raids and a guardian duel. These 1,000 waves use seeded formations and rotating island rules. Dimension Rift mixes raiders from different worlds and changes terrain every two waves.
+
+- Spend banked gold in Village → Guild hall or pack optional supplies. Battle gold pays for six tower tiers, repairs, extra blessing shuffles and Overdrive.
+- Arc hunts fliers. Frost weakens armour. Burst the green healers before they restore their neighbours.
+- Defeating enemies charges Super. Save it for the guardian, stay inside the shield ring and dash through incoming shots.
+- Progress is stored locally in the same browser. Starting another expedition replaces the current run.

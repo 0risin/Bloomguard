@@ -1,3 +1,4 @@
+import A from "./atlas.json";
 import { fort } from "./gate.js";
 import { height } from "./relief.js";
 import { spoils } from "./spoils.js";
@@ -13,6 +14,8 @@ import { routes, lanes } from "./lanes.js";
 export { routes, lanes };
 const scene = new T.Scene(),
   camera = new T.OrthographicCamera(-10.5, 10.5, 17.85, -17.85, 0.1, 110);
+import { winter } from "./winter.js";
+const snow = winter(scene);
 const renderer = new T.WebGLRenderer({
   canvas: document.querySelector("#world"),
   antialias: true,
@@ -113,6 +116,9 @@ export function render(
     enemies,
     pads,
     season,
+    map,
+    duel,
+    holiday,
     state,
     time,
     ice,
@@ -129,22 +135,25 @@ export function render(
   },
   dt,
 ) {
-  if (!terrains[season])
-    terrains[season] = terrain(T, scene, season, routes[season]);
+  if (!terrains[map])
+    terrains[map] = terrain(T, scene, season, routes[map], map);
   mapIndex = season;
-  terrains.forEach((g, i) => (g.visible = i === season));
+  terrains.forEach((g, i) => (g.visible = i === map));
   if (rotor) rotor.rotation.z = time * 0.8;
-  const home = ["home", "town", "book", "closet"].includes(state),
+  const home = ["home", "town", "book", "closet", "atlas", "forge"].includes(
+      state,
+    ),
     k = 1 - Math.exp(-dt * 5);
   if (costume !== outfit) {
     scene.remove(hero);
     costume = outfit;
     hero = place(actor(T, 5, undefined, B.outfits[outfit]), 0, 1);
   }
+  snow(time, holiday || home, season);
   tickAmbience(time, season, home, wave);
   if (home) night = 0;
-  terrains[season].userData.tick?.(time, night);
-  terrains[season].userData.portals?.forEach(({ group, from }, i) => {
+  terrains[map].userData.tick?.(time, night);
+  terrains[map].userData.portals?.forEach(({ group, from }, i) => {
     group.visible = !home && wave >= from;
     group.children[0].rotation.z = time * (i % 2 ? 1 : -1);
     group.scale.setScalar(1 + Math.sin(time * 5) * 0.05);
@@ -174,7 +183,7 @@ export function render(
   });
   cx += ((home ? 0 : p.x * 0.21) - cx) * k;
   cz += ((home ? -4 : p.y * 0.25 - 0.4) - cz) * k;
-  zoom += ((home ? 1.54 : wave <= 2 ? 1.045 : 0.985) - zoom) * k;
+  zoom += ((home ? 1.54 : duel ? 1.27 : wave <= 2 ? 1.045 : 0.985) - zoom) * k;
   camera.zoom = zoom;
   camera.updateProjectionMatrix();
   camera.position.set(cx + shake * (Math.random() - 0.5) * 0.045, 40, cz + 31);
@@ -185,13 +194,13 @@ export function render(
     (p.jump || 0) +
       0.1 +
       Math.abs(Math.sin(time * (p.walk ? 13 : 3))) * (p.walk ? 0.32 : 0.08),
-    state === "closet" ? -1.6 : home ? -0.55 : p.y,
+    state === "closet" ? -4.7 : home ? -0.55 : p.y,
   );
   hero.position.y += height(hero.position.x, hero.position.z, season);
 
   const angle =
     state === "closet"
-      ? Math.sin(time * 0.95) * 0.9
+      ? Math.sin(time * 0.95) * 0.23
       : home
         ? Math.sin(time) * 0.24
         : p.angle;
@@ -201,8 +210,9 @@ export function render(
       Math.cos(angle - hero.rotation.y),
     ) *
     (1 - Math.exp(-dt * 17));
+  hero.rotation.x = state === "closet" ? -0.47 : 0;
   animateActor(hero, 5, time, !home && p.walk, home ? 0 : p.cast || 0, 0, home);
-  hero.scale.setScalar(state === "closet" ? 3.65 : home ? 2.9 : 1.55);
+  hero.scale.setScalar(state === "closet" ? 3.53 : home ? 2.9 : 1.55);
   ring.position.set(p.x, height(p.x, p.y, season) + 0.07, p.y);
   ring.visible = !home;
   const live = new Set();
@@ -212,8 +222,18 @@ export function render(
       moving.set(
         m,
         place(
-          prefab("a" + m.type + (m.type === 3 ? season : ""), () =>
-            actor(T, m.type, B.bossColors[season]),
+          prefab(
+            "a" + m.type + (m.type === 3 ? (holiday ? "gift" : map) : ""),
+            () =>
+              actor(
+                T,
+                m.type,
+                holiday
+                  ? "#df1847"
+                  : map >= 3
+                    ? A.worlds[map - 3][2]
+                    : B.bossColors[season],
+              ),
           ),
           m.x,
           m.y,

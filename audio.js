@@ -500,6 +500,11 @@ window.sound = (() => {
         impact(t, 151, 0.21);
         fx(720, 0.28, 0.169, "noise", 201);
         break;
+      case "bells":
+        [76, 76, 76, 81, 84].forEach((n, i) =>
+          bell(effects, t + i * 0.127, n, 0.1, 0.56),
+        );
+        break;
       case "chest":
         impact(t, 218, 0.162);
         tone(effects, t + 0.061, 620, 0.19, 0.09, "wood", 1110);

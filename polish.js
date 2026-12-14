@@ -92,6 +92,15 @@ export function paint(
   }
   for (const m of enemies) {
     const { x, y } = screen(m.x, m.y, 0.65);
+    if (m.special)
+      label(
+        x,
+        y - 22,
+        { medic: "+", shell: "◆", hex: "☽", wing: "➤" }[m.special],
+        { medic: "#86ff82", shell: "#ffeeaa", hex: "#ed97ff", wing: "#b8ffff" }[
+          m.special
+        ],
+      );
     if (m.trait === "ward") {
       c.beginPath();
       c.arc(x, y, 17 * m.r + 5, 0, 7);

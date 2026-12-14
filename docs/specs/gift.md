@@ -23,3 +23,6 @@ trials.json includes the summary and raw rows. The simulator advances the real c
 | 7 | Use strategy 5 in Eclipse with every village upgrade |
 
 This is a balancing check. It uses internal state, including positions and enemy progress, and can react more consistently than a first-time player. Some seeds informed tuning. The results are descriptive and cannot establish enjoyment, replay intent or a causal effect for a single mechanic.
+
+## Star Atlas expansion
+Preserve v1 saves and the original campaign. Add a connected 1,000-wave atlas in ten-wave expeditions, biome-specific paths, fusion runs, duel bosses, economy and mastery. Check map generation, progression boundaries, spending and combat in Chrome before publishing.

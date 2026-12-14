@@ -21,3 +21,10 @@ The public main branch uses a snapshot with GitHub noreply attribution. Keep loc
 ## Browser release
 Run `sh publish-pages.sh` after updating public main. It serves the bundled Bloomguard.html as index.html on gh-pages.
 Run `node journey.mjs https://0risin.github.io/Bloomguard/` to test the live game with touch emulation.
+
+## Star Atlas
+- Edit atlas.json for island contracts, permanent ranks, combat tuning and world paths. atlas.js generates encounters from the saved seed. The map selects a road and terrain cache entry, while season selects relief and lighting. Repeated tower kinds need separate artillery rigs per slot.
+- Keep the v1 save key. The bank buys outfits, guild ranks and optional expedition supplies. The battle purse pays for towers, paid reshuffles and Overdrive. Only advancing the frontier awards the first-clear bonus.
+- npm run atlas checks the generated schedules, old saves, spending, touch controls, biome rendering and seeded combat. FULL=1 npm run atlas simulates one strategy on every island. CAPTURE=1 saves phone screenshots. After deployment run node atlas-proof.mjs https://0risin.github.io/Bloomguard/ in a fresh browser context.
+- Preserve the original five outfit indices, followed by shop outfits, then Loaf, Ruby, Cocoa and Noël. Fresh saves start with Loaf. The Christmas event has its own five-wave limit and first-win reward. Test holiday and rift checkpoints separately from classic progress.
+- Loaf and Noël share a sculpted jaw and almond eyes in actors.js. Keep the eye surfaces on the blink pivot and the muzzle on the head.

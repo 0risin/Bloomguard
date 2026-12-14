@@ -28,16 +28,32 @@ const palettes = [
     flowers: [0xff60d5, 0x46ffff, 0xc387ff],
   },
 ];
-export function terrain(T, scene, season, path) {
+import A from "./atlas.json";
+export function terrain(T, scene, season, path, map) {
   const group = new T.Group();
   scene.add(group);
-  const { turf, cliff, leaf, road, water, flowers } = palettes[season];
+  const { turf, cliff, leaf, road, water, flowers } =
+    map < 3
+      ? palettes[season]
+      : Object.fromEntries(
+          Object.entries(palettes[season]).map(([k, v]) => [
+            k,
+            v.map((c) =>
+              new T.Color(c)
+                .lerp(
+                  new T.Color(A.worlds[map - 3][2]),
+                  k === "road" ? 0.16 : 0.43,
+                )
+                .getHex(),
+            ),
+          ]),
+        );
   const lava = season === 1,
     moon = season === 2;
   const { sin, cos, abs, min, max, PI } = Math;
   const h = (x, z) => height(x, z, season),
     bank = (x) => rim(x, season);
-  let seed = 812 + season;
+  let seed = 812 + map;
   const r = () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const choose = (a) => a[Math.floor(r() * a.length)];
@@ -227,7 +243,7 @@ export function terrain(T, scene, season, path) {
   // Split approaches are deliberately narrower, paved in cobbles. The rings
   // light up on the first wave that uses each gate.
   group.userData.portals = [];
-  for (const { branch, from } of lanes[season]) {
+  for (const { branch, from } of lanes[map]) {
     const count = Math.ceil(branch.getLength() * 6);
     const forks = branch.getSpacedPoints(count);
     ribbon(count, 9, (i, j) => {
