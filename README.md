@@ -43,3 +43,7 @@ Dash through guardian shots to charge Super. Loaf gets a brief shield, Ruby rest
 Open Star Atlas and follow the chain of islands. Each world has one sleeping landmark. The map tells you which island wakes it. Look for a shimmer, tap to uncover the golden trail and open the gift for a three-wave expedition. Its guardian protects a one-time treasury reward and three extra starting coins for every future Atlas or Rift run. A trophy marks a cleared trail. You can replay it without changing your campaign record.
 
 Your save has one active checkpoint. Finish a run before launching a side expedition if you want to keep it. Finding a trail alone never replaces your checkpoint.
+
+### Mobile controls
+
+Tap the crossed speaker to start audio or the music note to mute. The home language button switches between German and English. Auto in battle or pause casts Frost and Nova against groups or threats and uses a charged Super when a target is within reach. Dash and purchases stay manual. Your choices are saved in this browser.

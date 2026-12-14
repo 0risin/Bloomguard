@@ -265,6 +265,26 @@ try {
     start();
     until(() => s().night > 0.9, B.dayLength, "Nightfall");
     results.push("Three late branches, raids, defensive gate and nightfall");
+    start();
+    check(s().pads.length === 2, "Two opening plots");
+    const startGold = s().purse;
+    click("auto");
+    until(() => s().nova > 0 && s().frost > 0, 30, "Auto combo");
+    check(
+      s().purse === startGold && !s().stats.dashes,
+      "Auto spent gold or moved",
+    );
+    const cool = s().nova;
+    g.update(1 / 30);
+    check(s().nova < cool, "Cooldown preserved");
+    click("auto");
+    g.begin(false, { node: 0, seed: 1 });
+    check(s().pads.length === 2, "Atlas starter sites");
+    g.jump(3);
+    check(s().pads.length === 3, "Third site");
+    g.jump(6);
+    check(s().pads.length === 4, "Fourth site");
+    results.push("Auto combo, cooldowns, no spending and gradual sites");
     return results;
   }, B);
   await page.evaluate(

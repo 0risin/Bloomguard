@@ -28,7 +28,7 @@ export function march(m, dt, env) {
     if (m.windup) {
       if (age >= m.windup) {
         if (raid) {
-          goal.jam = age + B.jamTime;
+          goal.jam = age + (env.jamTime ?? B.jamTime);
           bloom(goal, "Jammed!", "#ff8b95");
           sound.play("alarm");
           stats.jams++;

@@ -1,5 +1,7 @@
 import trails from "./trails.json" with { type: "json" };
 import "./audio.js";
+import opening from "./opening.json";
+import { language, translateUI, local } from "./locale.js";
 import { F, chart, council, worldOf, raid } from "./frontier.js";
 let shields = 0,
   protection = 0,
@@ -59,6 +61,7 @@ let gate,
   sweep = 0,
   simTime = 0;
 function bloom(p, label, color) {
+  label = local(label);
   if (fx.some((f) => f.label === label && f.life > 0.36)) return;
   fx.push({ x: p.x, y: p.y, vx: 0, vy: -52, life: 0.85, label, color });
 }
@@ -139,10 +142,27 @@ let save = {
   levels: [0, 0, 0],
   stamp: Date.now(),
   mute: false,
+  auto: false,
 };
 try {
   Object.assign(save, JSON.parse(localStorage.getItem(key)));
 } catch {}
+language(save.language);
+sound.mute(save.mute);
+function syncAudio() {
+  const b = ui.querySelector("[data-id=mute]");
+  if (!b) return;
+  b.textContent = sound.active() ? "♫" : "🔇";
+  b.setAttribute("aria-label", local(sound.active() ? "Mute" : "Enable sound"));
+}
+function unlock(e) {
+  if (save.mute || e.target.closest?.("[data-id=mute]")) return;
+  if (!sound.active()) sound.init();
+  syncAudio();
+}
+for (const type of ["pointerup", "touchend", "keydown"])
+  document.addEventListener(type, unlock, { capture: true, passive: true });
+window.addEventListener("audiochange", syncAudio);
 function persist() {
   try {
     localStorage.setItem(key, JSON.stringify(save));
@@ -207,6 +227,7 @@ function music() {
         : "menu",
   );
 }
+const autoLabel = () => local(save.auto ? "Auto on" : "Auto off");
 function show(next) {
   state = next;
   transition = time;
@@ -330,6 +351,11 @@ function show(next) {
       town +
       btn("closet", "Heroes", "guide") +
       btn("book", "Guide", "guide") +
+      btn(
+        "language",
+        document.documentElement.lang === "de" ? "EN" : "DE",
+        "guide",
+      ) +
       (save.wins ? btn("hard", "Eclipse", "guide") : "") +
       "</div>";
     if (bonus)
@@ -534,7 +560,7 @@ function show(next) {
         save.medals.length +
         " / " +
         B.waves +
-        "<br>Clear the campaign to unlock Eclipse.</p>" +
+        "<br>Clear Classic to unlock Eclipse.</p>" +
         home,
     );
   if (next === "town") {
@@ -591,7 +617,9 @@ function show(next) {
       (!runMode && wave === 1
         ? "Tap a price to build · Drag to collect gold"
         : round.tip) +
-      '</span></div><div id="chain"></div><button id="super" data-id="super"></button><div class="bottom">' +
+      "</span></div>" +
+      btn("auto", autoLabel()) +
+      '<div id="chain"></div><button id="super" data-id="super"></button><div class="bottom">' +
       ["frost", "dash", "nova"]
         .map((id) => btn(id, icon(id) + "<em></em>", id))
         .join("") +
@@ -611,6 +639,7 @@ function show(next) {
           "",
           purse < A.boost || boost > 0,
         ) +
+        btn("auto", autoLabel() + " · Frost / Nova / Super") +
         mute +
         btn("quit", "End run"),
     );
@@ -690,6 +719,12 @@ function show(next) {
         home,
     );
   ui.innerHTML = html;
+  translateUI(ui);
+  syncAudio();
+  ui.querySelector("[data-id=auto]")?.setAttribute(
+    "aria-pressed",
+    String(save.auto),
+  );
   if (next === "town") ui.querySelector(".panel").classList.add("townmenu");
   if (next === "play") hud();
 }
@@ -744,7 +779,17 @@ function begin(eclipse = false, mode = null) {
   bonus = 0;
   newWave();
 }
+let ease;
 function newWave() {
+  const stage = runMode ? runMode.node * A.waves + wave : wave;
+  ease =
+    hard || runMode?.secret || runMode?.rift || runMode?.holiday
+      ? null
+      : (runMode ? opening.atlas : opening.classic).find(
+          ([end]) => stage <= end,
+        );
+  for (const [i, p] of pads.entries())
+    p.hidden = !!ease && i >= ease[1] && p.watch == null && !p.level;
   for (const a of pads) {
     a.timer = 0;
     a.jam = 0;
@@ -802,6 +847,24 @@ function newWave() {
   heroPos.cast = 0;
   heroPos.walk = false;
   damageFlash = 0;
+  if (ease && !duel) {
+    for (const [i, g] of round.groups.entries()) {
+      g.delay *= ease[3];
+      if (
+        stage <= opening.calmUntil ||
+        (stage <= opening.thinUntil && i % opening.thinEvery === 0)
+      ) {
+        const boss = g.units.filter((u) => u.type === 3);
+        g.units = [
+          ...boss,
+          ...g.units
+            .filter((u) => u.type !== 3)
+            .sort((a, b) => Number(!!b.native) - Number(!!a.native))
+            .slice(0, opening.groupLimit),
+        ];
+      }
+    }
+  }
   left = total = round.groups.reduce((n, g) => n + g.units.length, 0);
   sound.season(season);
   checkpoint(false);
@@ -888,8 +951,33 @@ ui.onclick = (e) => {
   if (!b || b.disabled) return;
   const id = b.dataset.id,
     i = Number(id.match(/\d+$/)?.[0]);
-  sound.init();
-  sound.mute(save.mute);
+  if (id === "mute") {
+    save.mute = sound.active();
+    sound.mute(save.mute);
+    if (!save.mute) {
+      sound.init();
+      sound.play("choose");
+    }
+    syncAudio();
+    persist();
+    return;
+  }
+  if (id === "language") {
+    save.language = document.documentElement.lang === "de" ? "en" : "de";
+    language(save.language);
+    persist();
+    show("home");
+    return;
+  }
+  if (id === "auto") {
+    save.auto = !save.auto;
+    persist();
+    b.textContent =
+      autoLabel() + (state === "pause" ? " · Frost / Nova / Super" : "");
+    b.setAttribute("aria-pressed", String(save.auto));
+    return;
+  }
+  if (!save.mute && !sound.active()) sound.init();
   music();
   sound.play("tap");
   if (id === "regalia") show("regalia");
@@ -1011,17 +1099,6 @@ ui.onclick = (e) => {
     }
     show("prepare");
   }
-  if (id === "super" && charge >= 100) {
-    charge = 0;
-    rush = B.rushDuration;
-    boost = A.superTime;
-    if (skill() === 0) protection = F.invincible;
-    if (skill() === 1) hp = Math.min(max, hp + F.heal);
-    if (skill() === 2) nova = frost = 0;
-    dash = 0;
-    sound.play("rush");
-    bloom(heroPos, F.supers[skill()][0], "#ffda55");
-  }
   if (id === "boost" && purse >= A.boost) {
     purse -= A.boost;
     boost = A.boostTime;
@@ -1032,12 +1109,6 @@ ui.onclick = (e) => {
     purse -= A.rerollCost;
     checkpoint(true);
     show("draft");
-  }
-  if (id === "mute") {
-    save.mute = !save.mute;
-    sound.mute(save.mute);
-    if (state !== "pause") persist();
-    b.textContent = save.mute ? "×" : "♫";
   }
   if (id === "home" || id === "town" || id === "pause") show(id);
   if (id === "continue" && save.run) {
@@ -1108,10 +1179,27 @@ ui.onclick = (e) => {
       hp = Math.min(max, hp + B.repair * 2);
     }
     sound.play("upgrade");
+    if (ease && gate.hp > 0)
+      gate.hp = Math.min(gateLife(), gate.hp + opening.restore);
     wave++;
     if (runMode && !runMode.holiday && wave === limit())
       hp = Math.min(max, hp + trails.recovery);
     newWave();
+  }
+  if (state === "play") cast(id);
+  if (state === "play") hud();
+};
+function cast(id) {
+  if (id === "super" && charge >= 100) {
+    charge = 0;
+    rush = B.rushDuration;
+    boost = A.superTime;
+    if (skill() === 0) protection = F.invincible;
+    if (skill() === 1) hp = Math.min(max, hp + F.heal);
+    if (skill() === 2) nova = frost = 0;
+    dash = 0;
+    sound.play("rush");
+    bloom(heroPos, F.supers[skill()][0], "#ffda55");
   }
   if (id === "frost" && !frost) {
     frost = B.frost;
@@ -1151,8 +1239,26 @@ ui.onclick = (e) => {
         true,
       );
   }
-  if (state === "play") hud();
-};
+}
+function autoCast() {
+  if (!save.auto) return;
+  const targets = enemies.filter(
+    (m) =>
+      m.hp > 0 &&
+      Math.abs(m.x) <= -B.entryX &&
+      (!duel || dist(m, heroPos) <= reach()),
+  );
+  if (!targets.length) return;
+  if (charge >= 100 && !boost) cast("super");
+  if (
+    targets.length >= opening.autoMin ||
+    targets.some((m) => m.type === 3 || m.progress >= opening.autoDanger) ||
+    !left
+  ) {
+    if (!frost) cast("frost");
+    if (!nova) cast("nova");
+  }
+}
 function pointer(e) {
   const r = canvas.getBoundingClientRect();
   const x = ((e.clientX - r.left) * 400) / r.width,
@@ -1161,6 +1267,7 @@ function pointer(e) {
     !duel &&
     pads.find(
       (a) =>
+        !a.hidden &&
         (a.level < B.towerCap || a.jam > age) &&
         (dist(screen(a.x, a.y, a.level ? 4.8 : 0), { x, y }) < 24 ||
           (a.level && dist(screen(a.x, a.y, 1.55), { x, y }) < 19)),
@@ -1237,7 +1344,7 @@ function hud() {
   ]) {
     const button = ui.querySelector("[data-id=" + id + "]"),
       em = button.querySelector("em");
-    const t = value ? Math.ceil(value) + "s" : title;
+    const t = value ? Math.ceil(value) + "s" : local(title);
     if (em.textContent !== t) em.textContent = t;
     if (button.disabled !== !!value) button.disabled = !!value;
     button.style.setProperty("--cd", (value / B[id]) * 100 + "%");
@@ -1326,7 +1433,9 @@ function hit(m, d, big) {
 function summon() {
   const g = round.groups[group++];
   const extras =
-    !duel && group % 2 === 1 ? B.bonusCount + (rules.extra || 0) : 0;
+    !duel && group % 2 === 1
+      ? (ease ? ease[2] : B.bonusCount) + (rules.extra || 0)
+      : 0;
   total += extras;
   const breach = group % B.breachEvery === 0;
   const side = lanes[map].filter((l) => wave >= l.from);
@@ -1724,6 +1833,7 @@ function update(dt) {
   nova = Math.max(0, nova - dt);
   frost = Math.max(0, frost - dt);
   gate.flash = Math.max(0, (gate.flash || 0) - dt * 4);
+  autoCast();
   if (left && spawn <= 0) summon();
   for (const m of enemies) {
     if (m.hp <= 0) continue;
@@ -1762,6 +1872,7 @@ function update(dt) {
         length: m.lane ? m.lane.meters(m.progress) : length,
         hero: heroPos,
         pads,
+        jamTime: ease ? opening.jam : B.jamTime,
         damage: hurt,
         flight,
         bloom,
@@ -2030,7 +2141,7 @@ function draw(dt) {
       age,
       gate,
       enemies,
-      pads,
+      pads: pads.filter((p) => !p.hidden),
       season,
       map,
       holiday: !!runMode?.holiday,
@@ -2068,7 +2179,7 @@ function draw(dt) {
     label,
   );
   for (const a of pads) {
-    if (duel || (a.level >= B.towerCap && !(a.jam > age))) continue;
+    if (a.hidden || duel || (a.level >= B.towerCap && !(a.jam > age))) continue;
     const { x, y } = screen(a.x, a.y, a.level ? 4.8 : 0),
       ok = purse >= a.cost;
     c.save();
@@ -2342,8 +2453,12 @@ if (TEST)
       wave,
       hp,
       heroPos,
-      pads,
+      pads: pads.filter((p) => !p.hidden),
       enemies,
+      frost,
+      nova,
+      boost,
+      round,
       purse,
       save,
       age,

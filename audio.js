@@ -293,11 +293,25 @@ window.sound = (() => {
       next += wait;
     }
   }
+  function active() {
+    return !!ctx && ctx.state === "running" && !muted;
+  }
+  function wake() {
+    if (!ctx || muted || document.hidden) return;
+    if (ctx.state !== "running") ctx.resume().catch(() => {});
+  }
   function init() {
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (!Audio) return;
     if (!ctx) {
-      ctx = new Audio();
+      try {
+        if (navigator.audioSession) navigator.audioSession.type = "playback";
+      } catch {}
+      try {
+        ctx = new Audio();
+      } catch {
+        return;
+      }
       // Leave headroom for several cues firing on a single frame.
       const safety = ctx.createWaveShaper();
       safety.curve = Float32Array.from(
@@ -339,12 +353,16 @@ window.sound = (() => {
       noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
       const data = noise.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-      document.addEventListener("visibilitychange", () =>
-        fade(master, muted || document.hidden ? 0 : 0.86),
-      );
+      document.addEventListener("visibilitychange", () => {
+        fade(master, muted || document.hidden ? 0 : 0.86);
+        wake();
+      });
+      window.addEventListener("pageshow", wake);
+      window.addEventListener("focus", wake);
+      ctx.onstatechange = () => window.dispatchEvent(new Event("audiochange"));
       setInterval(tick, 42);
     }
-    if (ctx.state !== "running") ctx.resume().catch(() => {});
+    wake();
   }
   function mute(value) {
     muted = !!value;
@@ -546,5 +564,5 @@ window.sound = (() => {
       }
     }
   }
-  return { biome, init, mute, season, mode, play };
+  return { active, biome, init, mute, season, mode, play };
 })();

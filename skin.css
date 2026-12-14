@@ -554,3 +554,21 @@ button.row {
 .trailmap div:has(button) {
   z-index: 1;
 }
+#ui > [data-id="auto"] {
+  position: absolute;
+  bottom: 18%;
+  left: 3%;
+  font-size: 3.6cqw;
+  background: #28213fdd;
+}
+#ui [data-id="auto"][aria-pressed="true"] {
+  background: #126350;
+  color: #fff4b1;
+  border-color: #94fdd6;
+}
+:lang(de) .home button.gold {
+  font-size: 5.4cqw;
+}
+:lang(de) .panel button.row small {
+  font-size: 3.4cqw;
+}
