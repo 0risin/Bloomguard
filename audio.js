@@ -467,6 +467,13 @@ window.sound = (() => {
         fx(4900, 0.88, 0.17, "noise", 2390);
         tone(effects, t + 0.22, 2680, 0.62, 0.088, "noise", 6800, 0.12);
         break;
+      case "sweep":
+        tone(effects, t, 4800, 0.23, 0.16, "noise", 370);
+        tone(effects, t + 0.07, 228, 0.19, 0.11, "triangle", 84);
+        break;
+      case "clash":
+        bell(effects, t, 87, 0.09, 0.19);
+        break;
       case "dash":
         tone(effects, t, 325, 0.26, 0.245, "noise", 3380, 0.068);
         tone(effects, t + 0.047, 325, 0.19, 0.069, "sine", 670);

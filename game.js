@@ -1,5 +1,9 @@
 import trails from "./trails.json" with { type: "json" };
 import "./audio.js";
+import tactics from "./tactics.json";
+let slashTimer = 0,
+  slash = null;
+
 import opening from "./opening.json";
 import { language, translateUI, local } from "./locale.js";
 import { F, chart, council, worldOf, raid } from "./frontier.js";
@@ -228,7 +232,7 @@ function music() {
   );
 }
 const autoLabel = () => local(save.auto ? "Auto on" : "Auto off");
-function show(next) {
+function show(next, offers = null) {
   state = next;
   transition = time;
   aim = destination = null;
@@ -538,7 +542,7 @@ function show(next) {
   if (next === "book")
     html += panel(
       "Field guide",
-      "Drag to run and collect gold. Hold to boost damage. Tap prices to build, upgrade or fix. Gates stop ground raids. Kills charge Super. Towers evolve at tier 4.",
+      "Drag to collect gold. Build pauses combat. Choose a tower at any empty site. Get close for a sweeping strike. Frost slows boss shots. Your bolts break them. Towers fire through shields at reduced power.",
       B.towerNames
         .map(
           (name, i) =>
@@ -618,6 +622,7 @@ function show(next) {
         ? "Tap a price to build · Drag to collect gold"
         : round.tip) +
       "</span></div>" +
+      (!duel ? btn("plan", "Build") : "") +
       btn("auto", autoLabel()) +
       '<div id="chain"></div><button id="super" data-id="super"></button><div class="bottom">' +
       ["frost", "dash", "nova"]
@@ -649,17 +654,21 @@ function show(next) {
       .filter((i) => deck[i] < B.cards[i][3] && !previous.includes(i));
     previous = [];
     let choices = "";
-    for (let j = 0; j < 3 && pool.length; j++) {
-      const i = pool.splice(Math.floor(draftRandom() * pool.length), 1)[0];
+    for (let j = 0; j < (offers?.length ?? 3) && pool.length; j++) {
+      const i = offers
+        ? offers[j]
+        : pool.splice(Math.floor(draftRandom() * pool.length), 1)[0];
       previous.push(i);
       choices += row("pick" + i, B.cards[i], "Lv " + (deck[i] + 1));
     }
+    checkpoint(true);
     html += panel(
       perfect ? "Perfect wave!" : "Wave cleared!",
       (perfect ? "★ +" + B.perfectBonus + " gold · " : "") +
         "Choose a blessing<br>Next · " +
         current(wave + 1).title,
       choices +
+        btn("plan", "Build · ●" + purse, "reroll") +
         (rerolls
           ? btn("reroll", "Shuffle once", "reroll")
           : btn(
@@ -731,7 +740,7 @@ function show(next) {
 function price(i) {
   return B.prices[i] * (save.levels[i] + 1);
 }
-function begin(eclipse = false, mode = null) {
+function begin(eclipse = false, mode = null, restoring = false) {
   runMode = mode;
   rules = mode ? contract(mode)[2] : {};
   charge = 0;
@@ -748,6 +757,8 @@ function begin(eclipse = false, mode = null) {
     shield: 0,
     splits: 0,
     gold: 0,
+    sweeps: 0,
+    clashes: 0,
     jams: 0,
     flanks: 0,
     repairs: 0,
@@ -761,11 +772,18 @@ function begin(eclipse = false, mode = null) {
     (runMode?.kit ? A.kitGold : 0);
   pads.length = 0;
   for (const [x, y, cost] of [...B.pads, ...(runMode ? A.pads : [])])
-    pads.push({ x, y, cost, level: 0, timer: 0, kind: pads.length % 4 });
+    pads.push({
+      x,
+      y,
+      cost: pads.length < 2 ? tactics.siteCost : cost,
+      level: 0,
+      timer: 0,
+      kind: null,
+    });
   if (runMode && !runMode.holiday)
     F.pads.forEach(([x, y, cost], i) => {
       if (save.plots[i])
-        pads.push({ x, y, cost, kind: i + 2, watch: i, level: 0, timer: 0 });
+        pads.push({ x, y, cost, kind: null, watch: i, level: 0, timer: 0 });
     });
   Object.assign(heroPos, { x: 0, y: 1, angle: 0 });
   wave = 1;
@@ -777,10 +795,10 @@ function begin(eclipse = false, mode = null) {
     (runMode?.kit ? A.kitLife : 0);
   broken = peak = earned = 0;
   bonus = 0;
-  newWave();
+  newWave(!restoring);
 }
 let ease;
-function newWave() {
+function newWave(starter = false) {
   const stage = runMode ? runMode.node * A.waves + wave : wave;
   ease =
     hard || runMode?.secret || runMode?.rift || runMode?.holiday
@@ -790,6 +808,14 @@ function newWave() {
         );
   for (const [i, p] of pads.entries())
     p.hidden = !!ease && i >= ease[1] && p.watch == null && !p.level;
+  if (starter) {
+    const choices = pads.filter((p) => !p.hidden);
+    const a = choices[Math.floor(random() * choices.length)];
+    a.kind = tactics.starter;
+    a.level = 1;
+    a.born = time;
+    a.cost = Math.ceil(a.cost * B.towerMultiplier);
+  }
   for (const a of pads) {
     a.timer = 0;
     a.jam = 0;
@@ -800,6 +826,8 @@ function newWave() {
   const layout = runMode && plan(runMode, wave);
   duel = !!layout?.duel;
   pattern = 0;
+  slash = null;
+  slashTimer = 0;
   shards = [];
   volley = A.shotDelay;
   grace = 0;
@@ -878,6 +906,8 @@ function checkpoint(draft) {
       charge,
       gateHp: gate.hp,
       draft,
+      offers: draft ? [...previous] : undefined,
+      rerolls,
       perfect,
       clock,
       wave,
@@ -891,7 +921,12 @@ function checkpoint(draft) {
       broken,
       peak,
       stats: { ...stats },
-      pads: pads.map(({ level, cost, watch }) => ({ level, cost, watch })),
+      pads: pads.map(({ level, cost, watch, kind }) => ({
+        level,
+        cost,
+        watch,
+        kind,
+      })),
       x: heroPos.x,
       y: heroPos.y,
     };
@@ -946,11 +981,132 @@ function finish(win) {
   show(win ? "won" : "lost");
   sound.play(win ? "win" : "lose");
 }
+let planning = null;
+function openPlan(selected = null) {
+  if (!planning) planning = { from: state, html: ui.innerHTML };
+  state = "planning";
+  aim = destination = null;
+  planning.selected = selected;
+  const action = (id, label, off = false) =>
+    '<button data-id="' +
+    id +
+    '" ' +
+    (off ? "disabled" : "") +
+    ">" +
+    label +
+    "</button>";
+  const sites = pads
+    .map((a, i) => {
+      if (a.hidden) return "";
+      const p = screen(a.x, a.y, a.level ? 3 : 0);
+      const label = a.level
+        ? B.towerNames[a.kind] + " " + a.level
+        : "+ ●" + a.cost;
+      return (
+        '<div class="buildsite" style="left:' +
+        Math.max(11, Math.min(89, p.x / 4)) +
+        "%;top:" +
+        Math.max(17, Math.min(83, p.y / 6.8)) +
+        '%">' +
+        action("site" + i, label) +
+        "</div>"
+      );
+    })
+    .join("");
+  const a = selected;
+  let html =
+    '<div class="buildmap"><p>Choose a site · ●' +
+    purse +
+    "</p>" +
+    sites +
+    action(
+      "closeplan",
+      planning.from === "draft" ? "Back to blessings" : "Resume",
+    ) +
+    "</div>";
+  if (a) {
+    const options = a.level
+      ? action(
+          "raise",
+          a.level >= B.towerCap ? "MAX" : "Upgrade · ●" + a.cost,
+          a.level >= B.towerCap || a.cost > purse,
+        )
+      : tactics.towers
+          .map(([icon, tip], k) =>
+            action(
+              "place" + k,
+              icon +
+                " " +
+                B.towerNames[k] +
+                " · ●" +
+                a.cost +
+                "<small>" +
+                tip +
+                "</small>",
+              purse < a.cost,
+            ),
+          )
+          .join("");
+    html =
+      '<section class="panel buildpick"><h2>' +
+      (a.level ? B.towerNames[a.kind] + " " + a.level : "Choose a tower") +
+      "</h2><p>● " +
+      purse +
+      "</p>" +
+      options +
+      action("plan", "Back") +
+      "</section>";
+  }
+  ui.innerHTML = html;
+  translateUI(ui);
+}
+function closePlan() {
+  const { from, html } = planning;
+  planning = null;
+  if (from === "play") {
+    show("play");
+    return;
+  }
+  state = from;
+  ui.innerHTML = html;
+  ui.querySelector("[data-id=plan]").textContent = local("Build · ●" + purse);
+  const pay = ui.querySelector("[data-id=pay]");
+  if (pay) pay.disabled = purse < A.rerollCost;
+  music();
+}
 ui.onclick = (e) => {
   const b = e.target.closest("button");
   if (!b || b.disabled) return;
   const id = b.dataset.id,
     i = Number(id.match(/\d+$/)?.[0]);
+  if (id === "plan") {
+    openPlan();
+    return;
+  }
+  if (planning) {
+    if (id === "closeplan") {
+      closePlan();
+      return;
+    }
+    if (id.startsWith("site")) {
+      openPlan(pads[i]);
+      return;
+    }
+    const a = planning.selected;
+    if (
+      a &&
+      (id === "raise" || id.startsWith("place")) &&
+      a.cost <= purse &&
+      a.level < B.towerCap
+    ) {
+      if (!a.level) a.kind = i;
+      buildTower(a);
+      if (planning.from === "draft") checkpoint(true);
+      if (planning.from === "play") closePlan();
+      else openPlan();
+    }
+    return;
+  }
   if (id === "mute") {
     save.mute = sound.active();
     sound.mute(save.mute);
@@ -1107,14 +1263,14 @@ ui.onclick = (e) => {
   }
   if (id === "pay" && purse >= A.rerollCost) {
     purse -= A.rerollCost;
-    checkpoint(true);
     show("draft");
   }
   if (id === "home" || id === "town" || id === "pause") show(id);
   if (id === "continue" && save.run) {
     const run = save.run;
-    begin(run.hard, run.mode);
+    begin(run.hard, run.mode, true);
     charge = run.charge || 0;
+    run.stats = { sweeps: 0, clashes: 0, ...run.stats };
     ({ clock, wave, hp, max, purse, deck, stars, earned, broken, peak, stats } =
       run);
     Object.assign(heroPos, { x: run.x, y: run.y });
@@ -1123,14 +1279,19 @@ ui.onclick = (e) => {
       Object.assign(
         v.watch == null ? pads[i] : pads.find((a) => a.watch === v.watch),
         v,
-        { born: time - 0.5 },
+        {
+          born: time - 0.5,
+          kind: v.level
+            ? (v.kind ?? (v.watch == null ? i % 4 : v.watch + 2))
+            : null,
+        },
       ),
     );
     newWave();
     if (run.draft) {
       perfect = run.perfect;
-      checkpoint(true);
-      show("draft");
+      rerolls = run.rerolls ?? rerolls;
+      show("draft", run.offers);
     }
   }
   if (id === "book" || id === "closet") show(id);
@@ -1259,6 +1420,25 @@ function autoCast() {
     if (!nova) cast("nova");
   }
 }
+function buildTower(a) {
+  purse -= a.cost;
+  a.level++;
+  if (a.level === A.ascend)
+    bloom(
+      a,
+      ["Fork lightning", "Ice field", "Firestorm", "Heavy pulse"][a.kind],
+      "#ffd868",
+    );
+  stats.builds++;
+  a.born = time;
+  sound.play("build");
+  a.cost = Math.ceil(
+    a.cost * B.towerMultiplier * (a.level >= A.ascend ? F.lateCost : 1),
+  );
+  heroPos.cast = 1;
+  sound.play("upgrade");
+  burst(a.x, a.y, "#ffec70", 24);
+}
 function pointer(e) {
   const r = canvas.getBoundingClientRect();
   const x = ((e.clientX - r.left) * 400) / r.width,
@@ -1272,6 +1452,10 @@ function pointer(e) {
         (dist(screen(a.x, a.y, a.level ? 4.8 : 0), { x, y }) < 24 ||
           (a.level && dist(screen(a.x, a.y, 1.55), { x, y }) < 19)),
     );
+  if (pad && !pad.level && e.type === "pointerdown") {
+    openPlan(pad);
+    return;
+  }
   destination =
     (!duel &&
     wave >= 2 &&
@@ -1283,7 +1467,9 @@ function pointer(e) {
     age >= B.burstDelay &&
     dist(screen(treasure.x, treasure.y), { x, y }) < 24
       ? treasure
-      : pad) ||
+      : pad?.level
+        ? pad
+        : null) ||
     coins.find(
       (coin) =>
         coin.collect === null &&
@@ -1366,7 +1552,7 @@ function burst(x, y, color, n) {
     });
   }
 }
-function hit(m, d, big) {
+function hit(m, d, big, support = false) {
   if (m.hp <= 0 || Math.abs(m.x) > -B.entryX) return;
   if (m.trait === "ward") {
     m.trait = "";
@@ -1375,7 +1561,10 @@ function hit(m, d, big) {
     sound.play("hit");
     return;
   }
-  if (duel && dist(heroPos, m) > reach()) return;
+  if (duel && dist(heroPos, m) > reach()) {
+    if (!support) return;
+    d *= tactics.shieldLeak;
+  }
   if (m.special === "shell" && !ice && !(age < m.chilled) && !flight)
     d *= A.shell;
   m.hp -= d;
@@ -1617,23 +1806,7 @@ function walk(dt) {
       sound.play("repair");
       bloom(a, "Restored", "#88ffdb");
     } else if (purse >= a.cost && a.level < B.towerCap) {
-      purse -= a.cost;
-      a.level++;
-      if (a.level === A.ascend)
-        bloom(
-          a,
-          ["Fork lightning", "Ice field", "Firestorm", "Heavy pulse"][a.kind],
-          "#ffd868",
-        );
-      stats.builds++;
-      a.born = time;
-      sound.play("build");
-      a.cost = Math.ceil(
-        a.cost * B.towerMultiplier * (a.level >= A.ascend ? F.lateCost : 1),
-      );
-      heroPos.cast = 1;
-      sound.play("upgrade");
-      burst(a.x, a.y, "#ffec70", 24);
+      if (a.kind != null) buildTower(a);
     } else
       fx.push({
         x: a.x,
@@ -1728,6 +1901,7 @@ function storm(dt) {
             x: m.x,
             y: m.y,
             angle: (i * Math.PI * 2) / F.spiralCount + age,
+            hp: tactics.shardHp,
             curve: sign,
             life: 3,
           });
@@ -1744,6 +1918,7 @@ function storm(dt) {
         x: m.x,
         y: m.y,
         angle,
+        hp: tactics.shardHp,
         curve: style === 2 ? 0.55 : 0,
         life: 3,
       });
@@ -1751,11 +1926,13 @@ function storm(dt) {
     sound.play("warning");
   }
   for (const s of shards) {
-    s.angle += s.curve * dt;
-    s.life -= dt;
-    const speed = dt * A.shotSpeed * (ice ? 0.55 : 1);
+    const travel = dt * (ice ? tactics.freezeSpeed : 1);
+    s.angle += s.curve * travel;
+    s.life -= travel;
+    const speed = travel * A.shotSpeed;
     s.x += Math.cos(s.angle) * speed;
     s.y += Math.sin(s.angle) * speed;
+    if (s.life <= 0) continue;
     if (flight && dist(s, heroPos) < B.dashWidth) {
       s.life = 0;
       charge = Math.min(100, charge + F.parry);
@@ -1956,13 +2133,15 @@ function update(dt) {
   );
   for (const a of pads) {
     a.timer -= dt;
-    if (duel || !a.level || a.jam > age) continue;
+    if (!a.level || a.jam > age) continue;
     const m =
       (a.kind === 0 &&
         visible.find(
           (m) => m.type === 1 && dist(m, a) < B.towerRange * (rules.range || 1),
         )) ||
-      visible.find((m) => dist(m, a) < B.towerRange * (rules.range || 1));
+      visible.find(
+        (m) => duel || dist(m, a) < B.towerRange * (rules.range || 1),
+      );
     if (m) {
       a.angle = Math.atan2(m.x - a.x, m.y - a.y);
       if (a.timer > 0) continue;
@@ -1974,6 +2153,7 @@ function update(dt) {
         m,
         d:
           B.towerPower *
+          (duel ? tactics.support : 1) *
           (a.watch == null ? 1 : 1 + F.watchPower * (save.plots[a.watch] - 1)) *
           (rules.tower || 1) *
           (boost ? A.empowered : 1) *
@@ -2002,6 +2182,28 @@ function update(dt) {
     }
   }
   const near = targets.filter((m) => dist(m, heroPos) < B.reach);
+  slashTimer -= dt;
+  if (slashTimer <= 0 && !flight) {
+    const close = near.filter(
+      (m) => dist(m, heroPos) <= tactics.sweepRange && m.special !== "wing",
+    );
+    if (close.length) {
+      slashTimer = tactics.sweepDelay;
+      slash = { x: heroPos.x, y: heroPos.y, start: age };
+      heroPos.cast = 1;
+      sound.play("sweep");
+      stats.sweeps++;
+      for (const m of close)
+        hit(
+          m,
+          tactics.sweepDamage *
+            (1 + wave * B.healthGrowth) *
+            (1 + deck[2] * B.powerBoost) *
+            (boost ? A.empowered : 1),
+          true,
+        );
+    }
+  }
   petTimer -= dt;
   if (deck[6] && petTimer <= 0 && near.length) {
     petTimer = B.petDelay / deck[6];
@@ -2052,8 +2254,40 @@ function update(dt) {
     const m = b.m,
       d = dist(b, m),
       s = B.boltSpeed * dt;
+    if (duel && b.kind === undefined) {
+      const vx = m.x - b.x,
+        vy = m.y - b.y;
+      const shard = shards.find((q) => {
+        if (q.life <= 0) return false;
+        const t = d
+          ? Math.max(
+              0,
+              Math.min(
+                1,
+                s / d,
+                ((q.x - b.x) * vx + (q.y - b.y) * vy) / (d * d),
+              ),
+            )
+          : 0;
+        return (
+          Math.hypot(q.x - b.x - t * vx, q.y - b.y - t * vy) <=
+          tactics.clashRadius
+        );
+      });
+      if (shard) {
+        shard.hp -= b.big || ice ? tactics.shardHp : 1;
+        stats.clashes++;
+        burst(shard.x, shard.y, "#a4fcff", 8);
+        sound.play("clash");
+        if (shard.hp <= 0) shard.life = 0;
+        else {
+          b.done = true;
+          continue;
+        }
+      }
+    }
     if (d < s + m.r) {
-      hit(m, b.d, b.big);
+      hit(m, b.d, b.big, b.kind !== undefined);
       b.done = true;
       if (b.kind === 1) {
         m.chilled = age + B.slowTime;
@@ -2108,7 +2342,6 @@ function update(dt) {
       );
     if (wave === limit()) finish(true);
     else {
-      checkpoint(true);
       show("draft");
       sound.play("win");
     }
@@ -2196,7 +2429,7 @@ function draw(dt) {
     c.lineDashOffset = -time * 8;
     c.stroke();
     c.setLineDash([]);
-    if (!a.level) label(0, -18, B.towerNames[a.kind], B.towerColors[a.kind]);
+    if (!a.level) label(0, -18, "+", "#fff4bd");
     label(
       0,
       5,
@@ -2270,9 +2503,42 @@ function draw(dt) {
     }
   for (const s of shards) {
     const q = screen(s.x, s.y, 1);
-    circle(q.x, q.y, 10, "#781045");
-    circle(q.x, q.y, 8, "#ff3363");
+    if (s.life <= 0) continue;
+    circle(q.x, q.y, 10, ice ? "#166aac" : "#781045");
+    circle(
+      q.x,
+      q.y,
+      s.hp < tactics.shardHp ? 5 : 8,
+      ice ? "#66faff" : "#ff3363",
+    );
     circle(q.x, q.y, 4, "#fff9b7");
+  }
+  if (slash && age - slash.start < tactics.sweepTime) {
+    const u = (age - slash.start) / tactics.sweepTime;
+    c.save();
+    c.globalAlpha = 1 - u * u;
+    for (const dir of [0, Math.PI]) {
+      c.beginPath();
+      for (let j = 0; j <= 24; j++) {
+        const angle = dir + u * Math.PI * 2 - (j * Math.PI) / 28;
+        const radius = tactics.sweepRange * (0.6 + u * 0.4) * (1 - j / 100);
+        const point = screen(
+          slash.x + Math.cos(angle) * radius,
+          slash.y + Math.sin(angle) * radius,
+          0.65,
+        );
+        if (!j) c.moveTo(point.x, point.y);
+        else c.lineTo(point.x, point.y);
+      }
+      c.lineCap = "round";
+      c.lineWidth = 7;
+      c.strokeStyle = "#f39947";
+      c.stroke();
+      c.lineWidth = 3;
+      c.strokeStyle = "#fffbc6";
+      c.stroke();
+    }
+    c.restore();
   }
   for (const a of [...hazards, ...rings]) {
     const q = screen(a.x, a.y),
@@ -2311,7 +2577,7 @@ function draw(dt) {
     label(
       200,
       121,
-      near ? "SHIELD DOWN" : "Move inside the ring",
+      local(near ? "SHIELD DOWN" : "Move inside the ring"),
       c.strokeStyle,
     );
   }
@@ -2456,6 +2722,8 @@ if (TEST)
       pads: pads.filter((p) => !p.hidden),
       enemies,
       frost,
+      shards,
+      slashTimer,
       nova,
       boost,
       round,
@@ -2478,6 +2746,7 @@ if (TEST)
     }),
     pad: (i) => screen(pads[i].x, pads[i].y),
     go: (a) => {
+      if (a && a.level === 0 && a.kind == null) a.kind = pads.indexOf(a) % 4;
       destination = a;
       aim = {};
     },

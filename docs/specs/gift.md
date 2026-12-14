@@ -33,3 +33,5 @@ Give raids and the bank lasting stakes. Add permanent base specializations, elit
 Atlas trails. Give each biome a connected map, a discoverable landmark, a short optional duel expedition and a one-time permanent reward. Preserve campaign totals and checkpoint identity. Match the map, battle palette, signature enemy and music to the same world index.
 
 Mobile comfort. Unlock sound on an intentional gesture, recover from interruptions, persist mute and offer native German without browser rewriting. Thin opening campaign and Classic raids, stage construction and reduce repairs. Auto casts charged abilities without moving the hero or spending gold.
+
+Field tactics. Start each expedition with one free random-site tower. Empty sites accept any tower during combat or draft planning. Preserve legacy tower kinds, upgrades and draft offers. Keep guardian patterns while restoring tower support, destructible projectiles and a slow close-range sweep.

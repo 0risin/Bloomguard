@@ -47,3 +47,9 @@ Your save has one active checkpoint. Finish a run before launching a side expedi
 ### Mobile controls
 
 Tap the crossed speaker to start audio or the music note to mute. The home language button switches between German and English. Auto in battle or pause casts Frost and Nova against groups or threats and uses a charged Super when a target is within reach. Dash and purchases stay manual. Your choices are saved in this browser.
+
+### Field tactics
+
+Every new run starts with one free Arc tower on a random open site. Tap an empty plot or use Build to pause a raid and choose a tower. Build is also available before picking a blessing. The wave checkpoint stores your towers, gold and blessing choices. Reloading mid-wave returns you to the start of that wave.
+
+During a guardian duel your towers cover the arena. Enter the ring to remove the shield penalty. Two normal bolts break an enemy shot, or a critical hit breaks it at once. Frost slows enemy shots and makes them break in one hit. Walk close to a group to trigger a sweeping strike every 1.85 seconds.

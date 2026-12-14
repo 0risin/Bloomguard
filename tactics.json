@@ -1,0 +1,19 @@
+{
+  "starter": 0,
+  "siteCost": 5,
+  "support": 0.26,
+  "shieldLeak": 0.35,
+  "shardHp": 2,
+  "clashRadius": 0.52,
+  "freezeSpeed": 0.32,
+  "sweepRange": 2.35,
+  "sweepDelay": 1.85,
+  "sweepDamage": 2.4,
+  "sweepTime": 0.34,
+  "towers": [
+    ["ϟ", "Chains hits · targets fliers"],
+    ["❄", "Slows enemies and cracks armour"],
+    ["♨", "Blasts clustered enemies"],
+    ["◆", "Double damage to one target"]
+  ]
+}

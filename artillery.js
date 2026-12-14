@@ -391,7 +391,9 @@ export function arsenal(T, scene) {
     for (const m of batches) m.count = 0;
     for (const rig of rigs) if (rig) rig.root.visible = false;
     for (const [index, p] of pads.entries()) {
-      const slot = p.watch == null ? index : p.watch + 6;
+      const slot =
+        (p.watch == null ? index : p.watch + 6) * balance.towerNames.length +
+        p.kind;
       if (!p.level) continue;
       const k = p.kind,
         tint = balance.towerColors[k];

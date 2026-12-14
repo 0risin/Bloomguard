@@ -38,16 +38,23 @@ try {
   await p.goto(new URL("test.html", import.meta.url).href);
   await tap("classic");
   await p.waitForFunction(() => window.testGame.snapshot().age > 0.8);
-  const pad = await p.evaluate(() => testGame.pad(0));
+  const pad = await p.evaluate(() =>
+    testGame.pad(testGame.snapshot().pads.findIndex((a) => !a.level)),
+  );
   const rect = await p.locator("#overlay").boundingBox();
   await p.touchscreen.tap(
     rect.x + (pad.x * rect.width) / 400,
     rect.y + (pad.y * rect.height) / 680,
   );
-  await p.waitForFunction(() => testGame.snapshot().pads[0].level === 1, null, {
-    timeout: 5000,
-  });
-  console.log("Tap to walk and fund tower passed");
+  await tap("place2");
+  await p.waitForFunction(
+    () => testGame.snapshot().pads.some((a) => a.kind === 2 && a.level === 1),
+    null,
+    {
+      timeout: 5000,
+    },
+  );
+  console.log("Tap to choose and fund Ember passed");
   const runs = await p.evaluate(() => {
     const g = window.testGame;
     const click = (id) =>

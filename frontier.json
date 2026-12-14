@@ -1,7 +1,7 @@
 {
   "plots": [
-    ["East watch", "Unlock a second Ember site", "♨", 700, 6],
-    ["West watch", "Unlock a second Pulse site", "✦", 1050, 6],
+    ["East watch", "Unlock another eastern site", "♨", 700, 6],
+    ["West watch", "Unlock another western site", "✦", 1050, 6],
     ["Foundry", "Twin volleys at tower tier 5", "⚒", 1800, 1],
     ["Sanctuary", "Block a hit each wave per rank", "♥", 2400, 3]
   ],

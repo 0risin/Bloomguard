@@ -572,3 +572,55 @@ button.row {
 :lang(de) .panel button.row small {
   font-size: 3.4cqw;
 }
+#ui > [data-id="plan"] {
+  position: absolute;
+  bottom: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(#ffeb91, #e8a738);
+  font-size: 4cqw;
+  color: #482437;
+}
+.buildmap {
+  position: absolute;
+  inset: 0;
+  background: #15102c47;
+  pointer-events: auto;
+}
+.buildmap p,
+.buildmap [data-id="closeplan"] {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  margin: 0;
+  padding: 2cqw 5cqw;
+  border-radius: 4cqw;
+}
+.buildmap p {
+  top: 4%;
+  background: #272341;
+  font-size: 5cqw;
+}
+.buildmap [data-id="closeplan"] {
+  bottom: 4%;
+  background: #176453;
+}
+.buildsite {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.buildsite button {
+  white-space: nowrap;
+  min-width: 15cqw;
+  border-color: #ffe8a4;
+  font-size: 4cqw;
+}
+.buildpick button small {
+  display: block;
+  color: #a6f5ea;
+  font: 600 3.6cqw Fredoka;
+}
+#ui [data-id="plan"].reroll {
+  color: #ffdc76;
+}

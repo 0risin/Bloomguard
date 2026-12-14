@@ -96,7 +96,9 @@ try {
         "Tower price and build count",
       );
     };
-    build(0);
+    const vacant = s().pads.findIndex((a) => !a.level);
+    check(s().pads.filter((a) => a.level === 1).length === 1, "One starter");
+    build(vacant);
     check(s().purse === B.startGold - B.pads[0][2], "Tower charge");
     g.go(s().treasure);
     until(() => s().rush > 0, B.burstDelay + 2, "Star rush");
@@ -133,8 +135,9 @@ try {
       s().wave === 2 && s().deck[Number(after[0].slice(4))] === 1,
       "Draft selection",
     );
-    for (let i = 1; i < B.pads.length; i++) {
-      for (let tick = 0; tick < 750 && s().purse < B.pads[i][2]; tick++) {
+    for (let i = 0; i < B.pads.length; i++) {
+      if (i === vacant) continue;
+      for (let tick = 0; tick < 750 && s().purse < s().pads[i].cost; tick++) {
         const drop = s().coins.find((c) => c.collect === null);
         g.go(drop || { x: 1, y: 8 });
         g.update(1 / 30);
@@ -285,6 +288,71 @@ try {
     g.jump(6);
     check(s().pads.length === 4, "Fourth site");
     results.push("Auto combo, cooldowns, no spending and gradual sites");
+    // Separate tower support from hero damage outside the guardian shield.
+    g.begin(false, { node: 0, seed: 1 });
+    g.jump(10);
+    Object.assign(s().heroPos, { x: 6, y: 12 });
+    g.update(1 / 30);
+    const guardian = s().enemies[0];
+    Object.assign(s().heroPos, { x: 6, y: 12 });
+    s().bolts.length = 0;
+    until(() => guardian.hp < guardian.max, 3, "Tower fire through the shield");
+    check(s().stats.sweeps === 0, "No distant melee damage");
+    g.jump(10);
+    g.update(1 / 30);
+    const foe = s().enemies[0];
+    s().bolts.length = 0;
+    const shard = { x: 4, y: 4, angle: 0, curve: 0, life: 3, hp: 2 };
+    s().shards.push(shard);
+    const fire = () =>
+      s().bolts.push({ x: shard.x, y: shard.y, h: 1, d: 1, m: foe });
+    fire();
+    g.update(1 / 30);
+    check(shard.hp === 1 && s().stats.clashes === 1, "First projectile clash");
+    fire();
+    g.update(1 / 30);
+    check(
+      shard.hp === 0 && s().stats.clashes === 2,
+      "Second clash breaks shard",
+    );
+    const tracer = { ...shard, x: 5, hp: 2, life: 3 };
+    s().shards.push(tracer);
+    g.update(1 / 30);
+    const normal = tracer.x - 5,
+      priorX = tracer.x;
+    click("frost");
+    g.update(1 / 30);
+    check(
+      tracer.x > priorX && tracer.x - priorX < normal / 2,
+      "Frozen bullets slow",
+    );
+    // A close pair and a distant control on the same road.
+    start();
+    const pair = s().enemies;
+    const unit = pair[0];
+    Object.assign(unit, { hp: 100, max: 100, role: "march", progress: 0.51 });
+    pair.splice(1, pair.length - 1, { ...unit }, { ...unit, progress: 0.8 });
+    g.update(1 / 30);
+    const [one, two, other] = s().enemies;
+    Object.assign(s().heroPos, { x: one.x, y: one.y });
+    s().bolts.length = 0;
+    const swings = s().stats.sweeps;
+    g.update(1 / 30);
+    check(
+      s().stats.sweeps === swings + 1 &&
+        one.hp < 100 &&
+        two.hp < 100 &&
+        other.hp === 100,
+      "Sweep hits nearby pair",
+    );
+    for (let i = 0; i < 15; i++) g.update(1 / 30);
+    check(
+      s().stats.sweeps === swings + 1 && s().slashTimer > 0,
+      "Melee recovery",
+    );
+    results.push(
+      "Tower shield support, projectile HP, frozen speed and multi-hit sweep cooldown",
+    );
     return results;
   }, B);
   await page.evaluate(
