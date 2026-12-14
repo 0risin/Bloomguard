@@ -57,7 +57,8 @@ export function animateActor(
       body.rotation.z = breath * 0.033 - stride * 0.075;
       body.rotation.x += 0.12 * Math.abs(stride) - reach * 0.16;
       if (o.userData.human) rig.head.scale.setScalar(0.91);
-      rig.head.rotation.z = 0.08 * breath + 0.12 * wave;
+      rig.head.rotation.z =
+        0.08 * breath + 0.12 * wave + (rig.tail && home ? 0.1 : 0);
       rig.head.rotation.y = home ? 0.23 * Math.sin(t * 1.9) : stride * 0.07;
       rig.head.position.y =
         (o.userData.ruby
@@ -581,15 +582,13 @@ function sculpt(T, type, bossTint, outfit) {
       const jaw = Math.max(0, -y);
       v.setXYZ(
         i,
-        x * 0.487 * (1 - 0.25 * jaw + 0.04 * y),
+        x * 0.487 * (1 - 0.16 * jaw - 0.08 * y),
         y * 0.427,
-        z * 0.417 + Math.max(0, z) * jaw * 0.126,
+        z * 0.417 + Math.max(0, z) * jaw * 0.108,
       );
     }
     skull.computeVertexNormals();
     paint(skull, skin, 0, 0, 0, 0, 0);
-    egg(white, 0, -0.196, 0.366, 0.172, 0.143, 0.124);
-    egg(white, 0, -0.102, 0.404, 0.08, 0.134, 0.076);
   } else
     egg(skin, 0, 0, 0, human ? 0.461 : 0.495, human ? 0.484 : 0.448, 0.453);
   if (human)
@@ -608,33 +607,37 @@ function sculpt(T, type, bossTint, outfit) {
           const u = p.getX(i),
             v = p.getY(i),
             x = s * 0.185 + u * radius;
-          const arc = Math.pow(Math.max(0, 1 - u * u), 0.8);
+          const arc = Math.pow(Math.max(0, 1 - u * u), 0.56);
           p.setXYZ(
             i,
             x,
-            0.01 + s * 0.026 * u + arc * h * (v - 0.09),
+            -0.03 + s * 0.016 * u + arc * h * v,
             depth - 0.91 * x * x + 0.014 * arc * (1 - v * v),
           );
         }
         g.computeVertexNormals();
         paint(g, tint, 0, 0, 0, 0, 0);
       }
-      almond(0.125, 0.079, 0.443, 0x382735);
-      almond(0.107, 0.062, 0.453, 0x8eae57);
-      egg(0xc3ce6b, s * 0.185, -0.026, 0.436, 0.059, 0.034, 0.014);
-      egg(0x171427, s * 0.185, 0.005, 0.453, 0.023, 0.064, 0.013);
-      egg(white, s * 0.185 - 0.017, 0.031, 0.467, 0.015, 0.016, 0.009);
+      almond(0.107, 0.1, 0.443, 0x382037);
+      almond(0.094, 0.085, 0.452, 0x46997d);
+      egg(0x9de294, s * 0.185, -0.068, 0.43, 0.068, 0.047, 0.021);
+      egg(0x24172f, s * 0.18, -0.019, 0.447, 0.064, 0.08, 0.019);
+      egg(white, s * 0.18 - 0.024, 0.015, 0.466, 0.025, 0.025, 0.01);
+      egg(0xf5ffff, s * 0.18 + 0.029, -0.05, 0.469, 0.012, 0.012, 0.007);
+      egg(0x402337, s * 0.276, 0.027, 0.384, 0.048, 0.012, 0.012, s * 0.64);
+      egg(0x402337, s * 0.261, 0.043, 0.392, 0.034, 0.01, 0.01, s * 0.96);
       select("head");
-      for (let j = 0; j < 3; j++)
+      egg(0xffb8b8, s * 0.268, -0.135, 0.338, 0.075, 0.035, 0.022);
+      for (let j = 0; j < 2; j++)
         egg(
-          0xb49595,
-          s * 0.31,
-          -0.17 - j * 0.042,
-          0.345,
-          0.169,
-          0.004,
-          0.008,
-          s * (0.18 - j * 0.18),
+          0xc1949b,
+          s * 0.363,
+          -0.16 - j * 0.047,
+          0.32,
+          0.113,
+          0.005,
+          0.006,
+          s * (0.09 - j * 0.23),
         );
       return;
     }
@@ -693,10 +696,14 @@ function sculpt(T, type, bossTint, outfit) {
     const hair = ruby ? 0xad311a : 0x261726;
     if (cat) {
       pair((s) => {
-        egg(white, s * 0.061, -0.185, 0.451, 0.089, 0.07, 0.061);
-        egg(ink, s * 0.034, -0.221, 0.509, 0.044, 0.009, 0.009, s * 0.28);
+        egg(0x633f51, s * 0.029, -0.169, 0.445, 0.035, 0.009, 0.009, s * 0.26);
       });
-      cone(0xf2999f, 0, -0.159, 0.516, 0.046, 0.009, 0.052);
+      egg(0xe78492, 0, -0.125, 0.445, 0.034, 0.022, 0.018);
+      if (style === "Loaf") {
+        flower(-0.318, 0.239, 0.279, 0.119, 0xff6694);
+        flower(-0.217, 0.271, 0.292, 0.069, 0xffbdb8);
+        jewel(gold, -0.415, 0.168, 0.251, 0.037);
+      }
     } else {
       egg(hair, 0, 0.13, -0.169, 0.543, 0.466, 0.493);
       egg(skin, 0, -0.072, 0.445, 0.038, 0.033, 0.023);
