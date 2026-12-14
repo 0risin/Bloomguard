@@ -70,7 +70,7 @@ export function animateActor(
               : 0.803) +
         0.016 * breath -
         0.023 * spring;
-      rig.head.rotation.x = home ? -0.14 : -0.04;
+      rig.head.rotation.x = home ? (o.userData.ruby ? 0.025 : -0.14) : -0.04;
       if (rig.tail) {
         rig.tail.rotation.x = 0.18 * breath;
         rig.tail.rotation.y = 0.35 * Math.sin(t * 3);
@@ -572,7 +572,45 @@ function sculpt(T, type, bossTint, outfit) {
   orient
     .makeRotationX(hero ? -0.41 : -0.53)
     .setPosition(0, hero ? 0.803 : bat || ghost ? 0.712 : 0.517, 0);
-  if (cat) {
+  if (ruby) {
+    // Horizontal sections from chin to crown. The chin sits forward of the neck.
+    const profile = new T.CatmullRomCurve3(
+      [
+        [0, -0.498, 0.159],
+        [0.106, -0.477, 0.156],
+        [0.21, -0.415, 0.132],
+        [0.312, -0.321, 0.083],
+        [0.394, -0.193, 0.026],
+        [0.435, -0.082, 0.002],
+        [0.428, 0.066, 0],
+        [0.419, 0.189, -0.009],
+        [0.375, 0.324, -0.032],
+        [0.268, 0.432, -0.054],
+        [0.137, 0.489, -0.057],
+        [0, 0.505, -0.057],
+      ].map((p) => new T.Vector3(...p)),
+    );
+    const shape = new T.SphereGeometry(1, 48, 44),
+      p = shape.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const section = profile.getPoint(1 - Math.floor(i / 49) / 44);
+      const theta = ((i % 49) * Math.PI * 2) / 48;
+      const front = Math.sin(theta);
+      const jaw = Math.max(0, -section.y);
+      const depth = section.x * (1.04 - 0.84 * jaw * jaw);
+      const cheek = Math.exp(-(((section.y + 0.117) / 0.112) ** 2));
+      p.setXYZ(
+        i,
+        -section.x * Math.cos(theta),
+        section.y,
+        section.z +
+          depth * front +
+          0.017 * cheek * Math.max(0, front) * (1 - front * front),
+      );
+    }
+    shape.computeVertexNormals();
+    paint(shape, skin, 0, 0, 0, 0, 0);
+  } else if (cat) {
     const skull = new T.SphereGeometry(1, 40, 28),
       v = skull.attributes.position;
     for (let i = 0; i < v.count; i++) {
@@ -629,7 +667,7 @@ function sculpt(T, type, bossTint, outfit) {
         egg(0x321720, s * 0.291, 0.014, 0.409, 0.062, 0.015, 0.013, s * 0.49);
         egg(0x321720, s * 0.261, 0.043, 0.423, 0.04, 0.01, 0.011, s * 0.82);
         select("head");
-        egg(0xff9d8c, s * 0.277, -0.134, 0.342, 0.067, 0.034, 0.018);
+        egg(0xff9d8c, s * 0.268, -0.134, 0.352, 0.067, 0.034, 0.018);
         return;
       }
       almond(0.107, 0.1, 0.443, 0x382037);
@@ -719,8 +757,8 @@ function sculpt(T, type, bossTint, outfit) {
         jewel(gold, -0.415, 0.168, 0.251, 0.037);
       }
     } else {
-      egg(hair, 0, 0.13, -0.169, 0.543, 0.466, 0.493);
-      egg(skin, 0, -0.072, 0.445, 0.038, 0.033, 0.023);
+      egg(hair, 0, 0.13, -0.169, ruby ? 0.481 : 0.543, 0.466, 0.493);
+      egg(skin, 0, -0.072, ruby ? 0.46 : 0.445, 0.038, 0.033, 0.023);
       pair((s) => {
         if (cocoa)
           egg(
@@ -733,7 +771,7 @@ function sculpt(T, type, bossTint, outfit) {
             0.02,
             s * 0.09,
           );
-        egg(skin, s * 0.478, -0.047, 0, 0.082, 0.117, 0.077);
+        egg(skin, s * (ruby ? 0.425 : 0.478), -0.047, 0, 0.082, 0.117, 0.077);
       });
       if (cocoa) {
         for (let j = 0; j < 20; j++) {
@@ -917,18 +955,18 @@ function sculpt(T, type, bossTint, outfit) {
         );
         lock(
           [
-            [-0.13, -0.2, 0.399],
-            [-0.052, -0.224, 0.423],
-            [0, -0.233, 0.425],
-            [0.062, -0.224, 0.419],
-            [0.132, -0.189, 0.398],
+            [-0.13, -0.2, 0.413],
+            [-0.052, -0.224, 0.439],
+            [0, -0.233, 0.443],
+            [0.062, -0.224, 0.437],
+            [0.132, -0.189, 0.414],
           ],
           0.035,
           0xb43349,
         );
-        egg(0xff7580, 0, -0.254, 0.42, 0.093, 0.033, 0.021);
-        egg(0xff9297, 0.005, -0.236, 0.46, 0.067, 0.023, 0.012);
-        egg(0xffc7ba, -0.022, -0.249, 0.475, 0.021, 0.005, 0.006);
+        egg(0xff7580, 0, -0.254, 0.445, 0.093, 0.033, 0.021);
+        egg(0xff9297, 0.005, -0.236, 0.478, 0.067, 0.023, 0.012);
+        egg(0xffc7ba, -0.022, -0.249, 0.491, 0.021, 0.005, 0.006);
         flower(-0.379, 0.199, 0.323, 0.082, 0xfff0cf);
       }
     }

@@ -29,3 +29,4 @@ Run `node journey.mjs https://0risin.github.io/Bloomguard/` to test the live gam
 - Preserve the original five outfit indices, followed by shop outfits, then Loaf, Ruby, Cocoa and Noël. Fresh saves start with Loaf. The Christmas event has its own five-wave limit and first-win reward. Test holiday and rift checkpoints separately from classic progress.
 - Loaf and Noël share a sculpted jaw and almond eyes in actors.js. Keep the eye surfaces on the blink pivot and the muzzle on the head.
 - Ruby shares the eyelid mesh with Loaf. Her brows and hair are tapered curves in head coordinates. Keep the white of each eye in the blinking mesh.
+- Ruby uses a chin-to-crown profile in actors.js. Fit facial features to the changing depth of each section and check the tilt in Heroes.
