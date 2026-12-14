@@ -11,7 +11,7 @@ try {
   p.on("pageerror", (e) => errors.push(String(e)));
   await p.goto(new URL("Bloomguard.html", import.meta.url).href);
   const tap = (id) => p.locator("[data-id=" + id + "]").tap({ timeout: 3000 });
-  await tap("start");
+  await tap("classic");
   await p.reload();
   await tap("continue");
   console.log("Production reload checkpoint restored");
@@ -32,10 +32,11 @@ try {
     true,
   );
   await tap("start");
+  await tap("launch");
   assert.deepEqual(errors, []);
   console.log("Chrome touch spells, pause, village, retry passed");
   await p.goto(new URL("test.html", import.meta.url).href);
-  await tap("start");
+  await tap("classic");
   await p.waitForFunction(() => window.testGame.snapshot().age > 0.8);
   const pad = await p.evaluate(() => testGame.pad(0));
   const rect = await p.locator("#overlay").boundingBox();

@@ -116,6 +116,7 @@ let key = "bloomguard-v1",
 let save = {
   coins: 0,
   frontier: 0,
+  campaignBest: 0,
   depth: 0,
   forge: A.forge.map(() => 0),
   owned: [],
@@ -229,16 +230,33 @@ function show(next) {
     (state === "play" ? purse : save.coins) +
     "</span>";
   const mute = btn("mute", save.mute ? "×" : "♫");
-  const start = btn("start", "Play  ▶", "gold"),
+  const node = Math.min(save.frontier, count - 1);
+  const saved = save.run?.mode;
+  const campaignSave = saved && !saved.holiday && !saved.rift;
+  const progress = Math.max(
+    save.campaignBest,
+    save.frontier * A.waves,
+    campaignSave
+      ? saved.node * A.waves + save.run.wave - Number(!save.run.draft)
+      : 0,
+  );
+  const start = btn(
+      "start",
+      save.frontier >= count
+        ? "Atlas cleared ✦"
+        : "Play · Island " + (node + 1) + " ▶",
+      "gold",
+    ),
     home = btn("home", "Home"),
     town = btn("town", "Village  ✿");
   let html =
     '<div class="top">' +
     gold +
     '<span class="pill">' +
-    (save.frontier
-      ? "✦ " + save.frontier + " / " + count
-      : "Best " + save.best + " / " + B.waves) +
+    "Waves " +
+    progress +
+    " / " +
+    count * A.waves +
     "</span>" +
     mute +
     "</div>";
@@ -255,10 +273,36 @@ function show(next) {
     ice = 0;
     html +=
       '<div class="logo">Bloomguard<small>✦ FOR MY LOVE ✦</small></div><div class="home">' +
-      (save.run
-        ? btn("continue", "Continue · " + save.run.wave, "gold") +
-          btn("start", "New run", "guide")
-        : start) +
+      (campaignSave
+        ? btn(
+            "continue",
+            "Resume · Island " +
+              (saved.node + 1) +
+              "<small>Wave " +
+              save.run.wave +
+              " / " +
+              A.waves +
+              "</small>",
+            "gold",
+          )
+        : start +
+          (save.run
+            ? btn(
+                "continue",
+                "Resume " +
+                  (saved?.holiday
+                    ? "Christmas"
+                    : saved?.rift
+                      ? "Rift"
+                      : save.run.hard
+                        ? "Eclipse"
+                        : "Classic") +
+                  " · " +
+                  save.run.wave,
+                "guide",
+              )
+            : "")) +
+      btn("classic", "Classic · " + save.best + "/" + B.waves, "guide") +
       btn("winter", "❄ Christmas", "guide") +
       btn("atlas", "✦ Star Atlas", "guide") +
       town +
@@ -594,7 +638,8 @@ function show(next) {
                 : "Try again",
             "gold",
           ) + btn("atlas", "Star Atlas")
-        : btn("start", "Play again", "gold") + btn("atlas", "Star Atlas")) +
+        : btn("classic", "Replay Classic", "gold") +
+          btn("atlas", "Star Atlas")) +
         town +
         home,
     );
@@ -843,8 +888,12 @@ ui.onclick = (e) => {
     sound.play("upgrade");
     show("forge");
   }
-  if (id.startsWith("isle") && i <= save.frontier) {
-    pending = { node: i, seed: i + 1 };
+  if (
+    (id === "start" && save.frontier < count) ||
+    (id.startsWith("isle") && i <= save.frontier)
+  ) {
+    const island = id === "start" ? save.frontier : i;
+    pending = { node: island, seed: island + 1 };
     show("prepare");
   }
   if (id === "kit" || id === "launch") {
@@ -958,7 +1007,11 @@ ui.onclick = (e) => {
     show("draft");
   }
   if (id === "dash" && !dash) leap();
-  if (id === "start") begin();
+  if (id === "classic") begin();
+  if (id === "start" && save.frontier >= count) {
+    page = A.worlds.length - 1;
+    show("atlas");
+  }
   if (id === "quit") finish(false);
   if (id === "resume") show("play");
   if (
@@ -1854,6 +1907,11 @@ function update(dt) {
     }
     money(B.income * (1 + save.levels[2]));
     if (!runMode) save.best = Math.max(save.best, wave);
+    else if (!runMode.rift && !runMode.holiday)
+      save.campaignBest = Math.max(
+        save.campaignBest,
+        runMode.node * A.waves + wave,
+      );
     if (wave === limit()) finish(true);
     else {
       checkpoint(true);

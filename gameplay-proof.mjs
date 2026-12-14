@@ -24,7 +24,7 @@ try {
     "Build fresh test.html with node build.mjs --test",
   );
   const tap = (id) => page.locator('[data-id="' + id + '"]').tap();
-  await tap("start");
+  await tap("classic");
   await tap("dash");
   await page.waitForFunction(
     () => testGame.snapshot().stats.dashes === 1 && !testGame.snapshot().flight,

@@ -27,7 +27,7 @@ try {
   await p.waitForTimeout(600);
   await shot("closet");
   await p.locator("[data-id=home]").tap();
-  await p.locator("[data-id=start]").tap();
+  await p.locator("[data-id=classic]").tap();
   for (const wave of [1, 4, 8, 12]) {
     await p.evaluate((w) => {
       const g = testGame;

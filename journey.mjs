@@ -13,7 +13,7 @@ try {
   await p.goto(process.argv[2] ?? new URL("Bloomguard.html", import.meta.url).href);
   assert(await p.evaluate(() => !window.testGame));
   const tap = (id) => p.locator("[data-id=" + id + "]").tap();
-  await tap("start");
+  await tap("classic");
   const r = await p.locator("#overlay").boundingBox();
   const touch = (x, y) =>
     p.touchscreen.tap(r.x + (r.width * x) / 400, r.y + (r.height * y) / 680);

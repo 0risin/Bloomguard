@@ -84,6 +84,33 @@ try {
   );
   await p.reload();
   await shot("home");
+  assert.match(await p.locator(".top").innerText(), /0 \/ 1000/);
+  await tap("start");
+  assert.match(await p.locator(".panel").innerText(), /Island 1 · 10 waves/);
+  await tap("launch");
+  await p.reload();
+  await shot("campaign-save");
+  await tap("continue");
+  const readSave = () =>
+    p.evaluate(() => JSON.parse(localStorage.getItem("bloomguard-v1")));
+  assert.equal((await readSave()).run.mode.node, 0);
+  await tap("pause");
+  await tap("quit");
+  await tap("home");
+  await tap("classic");
+  await p.reload();
+  await shot("classic-save");
+  await tap("start");
+  assert.match(
+    await p.locator(".panel").innerText(),
+    /replaces your checkpoint/,
+  );
+  assert.equal((await readSave()).run.mode, null);
+  await p.reload();
+  await tap("continue");
+  await tap("pause");
+  await tap("quit");
+  await tap("home");
   await tap("town");
   await shot("town");
   await tap("council");
@@ -154,7 +181,42 @@ try {
     ),
   );
   assert.deepEqual(errors, []);
-  console.log("Mobile shop, atlas, old bank and reload passed");
+  for (const frontier of [A.nodes, count - 1, count]) {
+    await p.evaluate(
+      (frontier) =>
+        localStorage.setItem(
+          "bloomguard-v1",
+          JSON.stringify({ frontier, best: 12, wins: 1, stamp: Date.now() }),
+        ),
+      frontier,
+    );
+    await p.reload();
+    await shot("frontier-" + frontier);
+    assert(
+      (await p.locator(".top").innerText()).includes(
+        frontier * A.waves + " / " + count * A.waves,
+      ),
+    );
+    await tap("start");
+    if (frontier === count) {
+      await shot("completed");
+      assert(await p.locator("[data-id=isle99]").isVisible());
+    } else {
+      assert(
+        (await p.locator(".panel").innerText()).includes(
+          A.worlds[Math.floor(frontier / A.nodes)][0],
+        ),
+      );
+      await tap("launch");
+      assert.equal((await readSave()).run.mode.node, frontier);
+      await p.reload();
+      await shot("resume-" + frontier);
+    }
+  }
+  assert.deepEqual(errors, []);
+  console.log(
+    "Mobile shop, Atlas home routing, completion, old bank and reload passed",
+  );
   if (!process.argv[2]) {
     await p.goto(new URL("test.html", import.meta.url).href);
     for (let node = 0; node < count; node += A.nodes) {

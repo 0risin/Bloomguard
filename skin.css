@@ -467,3 +467,14 @@ button.row {
 .wardrobe small {
   color: #ffd98e;
 }
+.home .gold small {
+  display: block;
+  font-size: 3.8cqw;
+}
+.home button.gold {
+  width: 96%;
+  font-size: 6cqw;
+}
+.home .gold small {
+  color: #693826;
+}
