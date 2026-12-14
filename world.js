@@ -135,6 +135,18 @@ export function render(
   },
   dt,
 ) {
+  if (!terrains[map] && terrains.filter(Boolean).length >= 4) {
+    const id = terrains.findIndex((g, i) => g && i >= 3 && !g.visible);
+    if (id >= 0) {
+      const old = terrains[id];
+      scene.remove(old);
+      old.traverse((o) => {
+        o.geometry?.dispose();
+        o.material?.dispose?.();
+      });
+      delete terrains[id];
+    }
+  }
   if (!terrains[map])
     terrains[map] = terrain(T, scene, season, routes[map], map);
   mapIndex = season;
@@ -231,7 +243,7 @@ export function render(
                 holiday
                   ? "#df1847"
                   : map >= 3
-                    ? A.worlds[map - 3][2]
+                    ? A.worlds[(map - 3) % A.worlds.length][2]
                     : B.bossColors[season],
               ),
           ),

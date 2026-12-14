@@ -432,3 +432,38 @@ button.row {
   font-size: 3.3cqw;
   white-space: nowrap;
 }
+.chart {
+  display: block;
+  width: 24cqw;
+  margin: 1cqw auto;
+  background: radial-gradient(#47737b, #212343);
+  border: 0.6cqw solid #fbd993;
+  border-radius: 4cqw;
+}
+.panel button[data-id="council"] {
+  background: linear-gradient(#15868a, #18506a);
+}
+#ui .townmenu button {
+  margin-top: 1.8cqw;
+}
+#ui .townmenu {
+  padding: 3cqw;
+}
+.wardrobe button.wings {
+  width: 42%;
+  margin-right: 3%;
+  font-size: 4cqw;
+  color: #ffdf80;
+}
+.wardrobe h2 {
+  font-size: 6cqw;
+}
+.wardrobe .family {
+  gap: 1cqw;
+}
+.wardrobe button.fabric {
+  min-height: 10cqw;
+}
+.wardrobe small {
+  color: #ffd98e;
+}

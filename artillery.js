@@ -390,7 +390,8 @@ export function arsenal(T, scene) {
   return function tick(pads, bolts, time, season, height) {
     for (const m of batches) m.count = 0;
     for (const rig of rigs) if (rig) rig.root.visible = false;
-    for (const [slot, p] of pads.entries()) {
+    for (const [index, p] of pads.entries()) {
+      const slot = p.watch == null ? index : p.watch + 6;
       if (!p.level) continue;
       const k = p.kind,
         tint = balance.towerColors[k];

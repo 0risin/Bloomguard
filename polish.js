@@ -96,10 +96,26 @@ export function paint(
       label(
         x,
         y - 22,
-        { medic: "+", shell: "◆", hex: "☽", wing: "➤" }[m.special],
-        { medic: "#86ff82", shell: "#ffeeaa", hex: "#ed97ff", wing: "#b8ffff" }[
-          m.special
-        ],
+        {
+          medic: "+",
+          shell: "◆",
+          hex: "☽",
+          wing: "➤",
+          ram: "♜",
+          sniper: "◎",
+          shade: "◉",
+          banner: "⚑",
+        }[m.special],
+        {
+          medic: "#86ff82",
+          shell: "#ffeeaa",
+          hex: "#ed97ff",
+          wing: "#b8ffff",
+          ram: "#ffb347",
+          sniper: "#ff8091",
+          shade: "#d299ff",
+          banner: "#f6e376",
+        }[m.special],
       );
     if (m.trait === "ward") {
       c.beginPath();

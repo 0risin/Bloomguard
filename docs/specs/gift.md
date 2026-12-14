@@ -26,3 +26,6 @@ This is a balancing check. It uses internal state, including positions and enemy
 
 ## Star Atlas expansion
 Preserve v1 saves and the original campaign. Add a connected 1,000-wave atlas in ten-wave expeditions, biome-specific paths, fusion runs, duel bosses, economy and mastery. Check map generation, progression boundaries, spending and combat in Chrome before publishing.
+
+## Frontier update
+Give raids and the bank lasting stakes. Add permanent base specializations, elite squads, hero-specific combat, biome route variants, selectable rift rewards and new boss rules. Compare automated outcomes with the prior 87 wins and zero pre-boss defeats across 100 islands. Preserve hero IDs and existing saves.

@@ -3,15 +3,28 @@ import assert from "node:assert/strict";
 import { plan, count } from "./atlas.js";
 import A from "./atlas.json" with { type: "json" };
 import fs from "node:fs";
-const layouts = new Set();
+import { road, F } from "./frontier.js";
+const layouts = new Set(),
+  roads = new Set(),
+  roles = new Set();
+
 for (let node = 0; node < count; node++)
   for (let wave = 1; wave <= A.waves; wave++) {
-    const { round, world, duel } = plan({ node, seed: node + 1 }, wave);
+    const { round, world, duel, variant } = plan(
+      { node, seed: node + 1 },
+      wave,
+    );
     assert.equal(world, Math.floor(node / A.nodes));
     assert.equal(duel, wave === A.waves);
     assert(round.groups.every((g) => g.units.length));
+    roads.add(JSON.stringify(road(world, variant)));
+    for (const g of round.groups)
+      for (const m of g.units) if (m.special) roles.add(m.special);
     layouts.add(JSON.stringify(round));
   }
+assert.equal(roads.size, count);
+for (const [role] of F.raiders) assert(roles.has(role));
+console.log("Distinct roads", roads.size, "Special roles", roles.size);
 console.log(
   "Atlas",
   count * A.waves,
@@ -73,6 +86,10 @@ try {
   await shot("home");
   await tap("town");
   await shot("town");
+  await tap("council");
+  await shot("council");
+  await tap("plot1");
+  await tap("town");
   await tap("forge");
   await shot("forge");
   await tap("train0");
@@ -115,9 +132,13 @@ try {
   const save = await p.evaluate(() =>
     JSON.parse(localStorage.getItem("bloomguard-v1")),
   );
-  assert.equal(save.coins, 2543 - A.kit - A.forge[0][3] - A.wardrobe[0][3]);
+  assert.equal(
+    save.coins,
+    2543 - F.plots[1][3] - A.kit - A.forge[0][3] - A.wardrobe[0][3],
+  );
   assert.equal(save.run.mode.node, 0);
-  assert.equal(save.run.pads.length, 6);
+  assert.equal(save.run.pads.length, 7);
+  assert.equal(save.run.pads[6].watch, 1);
   assert.equal(save.outfit, 5);
   await tap("pause");
   await shot("pause");
@@ -157,117 +178,157 @@ try {
       t.draw(0.03);
     });
     await shot("gift-thief");
-    const results = await p.evaluate((full) => {
-      const g = testGame,
-        s = g.snapshot,
-        act = (id) => document.querySelector("[data-id=" + id + "]")?.click();
-      sound.mute(true);
-      const results = [];
-      for (const [node, rank, seed = 3] of full
-        ? Array.from({ length: 100 }, (_, i) => [
-            i,
-            Math.min(12, Math.floor(i / 8) + 2),
-            i + 1,
-          ])
-        : [
-            [-1, 3],
-            [0, 0],
-            [0, 3],
-            [20, 5],
-            [50, 8],
-            ...Array.from({ length: 8 }, (_, i) => [99, 12, i + 1]),
-          ]) {
-        g.seed(seed);
-        s().save.levels.fill(Math.min(6, rank));
-        s().save.forge.fill(rank);
-        g.begin(
-          false,
-          node === -1
-            ? { node: 0, seed: 25, holiday: true }
-            : { node, seed: node + 1 },
-        );
-        for (let t = 0; t < 20000; t++) {
-          const {
-            state,
-            pads,
-            purse,
-            coins,
-            curse,
-            enemies,
-            duel,
-            gate,
-            hp,
-            wave,
-            heroPos,
-          } = s();
-          if (state === "draft") {
-            act(
-              "pick" +
-                [
-                  ...(hp < 9 ? [5] : []),
-                  0,
-                  3,
-                  2,
-                  1,
-                  11,
-                  6,
-                  4,
-                  5,
-                  9,
-                  7,
-                  10,
-                  8,
-                ].find((i) =>
-                  document.querySelector("[data-id=pick" + i + "]"),
-                ),
-            );
-            continue;
-          }
-          if (state !== "play") break;
-          if (t % 8 === 0) {
-            const build = pads
-              .filter((a) => a.level < 6 && a.cost <= purse)
-              .sort((a, b) => a.cost - b.cost)[0];
-            if (duel && enemies.length) {
-              const m = enemies[0];
-              g.go({
-                x: m.x + (curse && curse.x > m.x ? -2 : 2),
-                y: m.y + (curse && curse.y > m.y ? -2 : 2),
-              });
-            } else
-              g.go(
-                build ||
-                  (wave > 1 && !gate.hp && purse >= 18
-                    ? gate
-                    : coins.find((c) => c.collect === null)) || {
-                    x: 1,
-                    y: 5,
-                  },
+    await p.evaluate(() => {
+      const t = testGame,
+        s = t.snapshot().save;
+      s.frontier = 1;
+      s.portal = {
+        rift: true,
+        node: 1,
+        seed: 123,
+        runes: [0, 0, 0],
+        reward: true,
+      };
+      t.show("home");
+    });
+    await tap("closet");
+    await tap("regalia");
+    await shot("regalia");
+    await tap("wing0");
+    await shot("winged");
+    await tap("home");
+    await tap("atlas");
+    await tap("journey");
+    await tap("relic1");
+    await tap("launch");
+    assert.equal(
+      await p.evaluate(() => testGame.snapshot().runMode.runes[1]),
+      1,
+    );
+    await p.evaluate(() => {
+      const s = testGame.snapshot().save;
+      s.frontier = 0;
+      s.regalia = -1;
+    });
+    const results = await p.evaluate(
+      ({ full, upgraded, plots }) => {
+        const g = testGame,
+          s = g.snapshot,
+          act = (id) => document.querySelector("[data-id=" + id + "]")?.click();
+        sound.mute(true);
+        const results = [];
+        for (const [node, rank, seed = 3] of full
+          ? Array.from({ length: 100 }, (_, i) => [
+              i,
+              Math.min(12, Math.floor(i / 8) + 2),
+              i + 1,
+            ])
+          : [
+              [-1, 3],
+              [0, 0],
+              [0, 3],
+              [20, 5],
+              [50, 8],
+              ...Array.from({ length: 8 }, (_, i) => [99, 12, i + 1]),
+            ]) {
+          g.seed(seed);
+          s().save.plots = plots.map((row) => (upgraded ? row[4] : 0));
+          s().save.levels.fill(Math.min(6, rank));
+          s().save.forge.fill(rank);
+          g.begin(
+            false,
+            node === -1
+              ? { node: 0, seed: 25, holiday: true }
+              : { node, seed: node + 1 },
+          );
+          for (let t = 0; t < 20000; t++) {
+            const {
+              state,
+              pads,
+              purse,
+              coins,
+              curse,
+              enemies,
+              duel,
+              gate,
+              hp,
+              wave,
+              heroPos,
+            } = s();
+            if (state === "draft") {
+              act(
+                "pick" +
+                  [
+                    ...(hp < 9 ? [5] : []),
+                    0,
+                    3,
+                    2,
+                    1,
+                    11,
+                    6,
+                    4,
+                    5,
+                    9,
+                    7,
+                    10,
+                    8,
+                  ].find((i) =>
+                    document.querySelector("[data-id=pick" + i + "]"),
+                  ),
               );
-            if (enemies.length > 6 || duel) {
-              act("super");
-              act("frost");
-              act("nova");
+              continue;
             }
+            if (state !== "play") break;
+            if (t % 8 === 0) {
+              const build = pads
+                .filter((a) => a.level < 6 && a.cost <= purse)
+                .sort((a, b) => a.cost - b.cost)[0];
+              if (duel && enemies.length) {
+                const m = enemies[0];
+                g.go({
+                  x: m.x + (curse && curse.x > m.x ? -2 : 2),
+                  y: m.y + (curse && curse.y > m.y ? -2 : 2),
+                });
+              } else
+                g.go(
+                  build ||
+                    (wave > 1 && !gate.hp && purse >= 18
+                      ? gate
+                      : coins.find((c) => c.collect === null)) || {
+                      x: 1,
+                      y: 5,
+                    },
+                );
+              if (enemies.length > 6 || duel) {
+                act("super");
+                act("frost");
+                act("nova");
+              }
+            }
+            g.update(1 / 30);
           }
-          g.update(1 / 30);
+          if (!["lost", "won"].includes(s().state)) throw Error("Stalled wave");
+          if (node === -1 && !s().save.noel)
+            throw Error("Christmas reward missing");
+          results.push([
+            node,
+            rank,
+            s().state,
+            s().wave,
+            s().hp,
+            s().stats.builds,
+          ]);
         }
-        if (!["lost", "won"].includes(s().state)) throw Error("Stalled wave");
-        if (node === -1 && !s().save.noel)
-          throw Error("Christmas reward missing");
-        results.push([
-          node,
-          rank,
-          s().state,
-          s().wave,
-          s().hp,
-          s().stats.builds,
-        ]);
-      }
-      if (!full && s().save.frontier !== 1)
-        throw Error("Replay unlocked extra island");
-      return results;
-    }, !!process.env.FULL);
+        if (!full && s().save.frontier !== 1)
+          throw Error("Replay unlocked extra island");
+        return results;
+      },
+      {
+        full: !!process.env.FULL,
+        upgraded: !!process.env.CITADEL,
+        plots: F.plots,
+      },
+    );
     if (process.env.FULL) {
       console.log(
         "Islands simulated",

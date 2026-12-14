@@ -30,3 +30,6 @@ Run `node journey.mjs https://0risin.github.io/Bloomguard/` to test the live gam
 - Loaf and Noël share a sculpted jaw and almond eyes in actors.js. Keep the eye surfaces on the blink pivot and the muzzle on the head.
 - Ruby shares the eyelid mesh with Loaf. Her brows and hair are tapered curves in head coordinates. Keep the white of each eye in the blinking mesh.
 - Ruby uses a chin-to-crown profile in actors.js. Fit facial features to the changing depth of each section and check the tilt in Heroes.
+- Tune Citadel plots, guardian patterns, elites, road variants and wing milestones in frontier.json. Atlas map IDs start at 3 and encode world plus variant times world count. Use worldOf for palettes and the full ID for terrain caching.
+- Restore extra pads by watch identity, since either plot can be bought first. Keep wing selections independent of outfit IDs. A Rift victory saves the next portal and outstanding relic choice until departure.
+- Compare FULL=1 npm run atlas with FULL=1 CITADEL=1 npm run atlas for the same scripted strategy across all 100 islands with scaled progression and either empty or maxed plots. This measures upgrade impact, not human win rates.

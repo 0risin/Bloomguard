@@ -12,7 +12,8 @@ export function actor(
   bossTint = 0xf73c83,
   outfit = balance.outfits[0],
 ) {
-  const key = type === 5 ? outfit[0] : type === 3 ? bossTint : type;
+  const key =
+    type === 5 ? outfit[0] + (outfit[5] || "") : type === 3 ? bossTint : type;
   if (!models.has(key)) models.set(key, sculpt(T, type, bossTint, outfit));
   return models.get(key).clone();
 }
@@ -96,6 +97,14 @@ export function animateActor(
         foot.position.y = 0.112 + 0.14 * Math.max(0, s * stride);
         foot.position.z = 0.12 + s * stride * 0.15;
         foot.rotation.x = -s * stride * 0.55;
+      }
+      if (rig.plumeL) {
+        for (const sign of [-1, 1]) {
+          const wing = sign < 0 ? rig.plumeL : rig.plumeR;
+          wing.rotation.y =
+            sign * (0.41 + 0.34 * Math.sin(t * (walk ? 12 : 5)));
+          wing.rotation.z = sign * (0.15 * breath + reach * 0.4);
+        }
       }
       rig.cape.rotation.x =
         0.1 + 0.11 * breath + (walk ? 0.5 + 0.15 * stride : 0) + reach * 0.23;
@@ -316,6 +325,34 @@ function sculpt(T, type, bossTint, outfit) {
       ? 0xdc966c
       : [0x9f4ae6, 0xfa5058, 0x353351, bossTint, 0x80e8ec, white][type];
   if (hero) {
+    if (outfit[4])
+      pair((s) => {
+        select(s < 0 ? "plumeL" : "plumeR", s * 0.22, 0.47, -0.28);
+        for (let j = 0; j < 4; j++) {
+          const a = s * (0.76 + j * 0.21);
+          egg(
+            outfit[4],
+            s * (0.55 + j * 0.016),
+            0.79 - j * 0.14,
+            -0.38,
+            0.122,
+            0.52 - j * 0.047,
+            0.068,
+            -a,
+          );
+          egg(
+            butter,
+            s * (0.42 + j * 0.02),
+            0.68 - j * 0.105,
+            -0.3,
+            0.069,
+            0.29 - j * 0.022,
+            0.046,
+            -a,
+          );
+        }
+        jewel(gold, s * 0.77, 0.67, -0.23, 0.079);
+      });
     select("cape", 0, 0.54, -0.22);
     if (cat) {
       pair((s) => {

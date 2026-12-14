@@ -6,17 +6,15 @@ export const routes = B.routes.map(
 );
 // Each spur owns its approach. At the junction all travelers share a gate and a goal.
 import A from "./atlas.json";
-for (const [i, [, , , s, points]] of A.worlds.entries()) {
-  const route = [
-    [-14, 9],
-    [-8, 10],
-  ];
-  for (let j = 0; j < points.length; j += 2) route.push(points.slice(j, j + 2));
-  route.push([0, -7]);
-  routes.push(
-    new T.CatmullRomCurve3(route.map(([x, z]) => new T.Vector3(x, 0, z))),
-  );
-}
+import { road, F } from "./frontier.js";
+for (let variant = 0; variant < F.paths.length; variant++)
+  for (let world = 0; world < A.worlds.length; world++) {
+    routes.push(
+      new T.CatmullRomCurve3(
+        road(world, variant).map(([x, z]) => new T.Vector3(x, 0, z)),
+      ),
+    );
+  }
 
 export const lanes = routes
   .map((trunk, region) =>

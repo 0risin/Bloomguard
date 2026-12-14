@@ -31,3 +31,9 @@ Star Atlas has ten worlds of ten islands each. Each island has nine raids and a 
 - Arc hunts fliers. Frost weakens armour. Burst the green healers before they restore their neighbours.
 - Defeating enemies charges Super. Save it for the guardian, stay inside the shield ring and dash through incoming shots.
 - Progress is stored locally in the same browser. Starting another expedition replaces the current run.
+
+### Planning your next island
+
+Village → Citadel lets you spend banked gold before a raid. Starting with 2,543 gold, you can open both watch sites for 1,750 and keep 793 for supplies. Alternatively, buy the Sanctuary for 2,400 to block the first hit each wave. The Foundry adds a second shot to tier-five and tier-six towers.
+
+Dash through guardian shots to charge Super. Loaf gets a brief shield, Ruby restores hearts and Cocoa refreshes Frost and Nova. Check Heroes → Wings after clearing islands 1, 10, 30, 60 and 100. In the Rift, choose a relic after a win to shape the next leg of your run.

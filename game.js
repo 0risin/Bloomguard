@@ -1,4 +1,18 @@
 import "./audio.js";
+import { F, chart, council, worldOf, raid } from "./frontier.js";
+let shields = 0,
+  protection = 0,
+  hazards = [],
+  bossRule = "",
+  rings = [];
+const rune = (i) => (runMode?.runes?.[i] || 0) * F.runes[i][3];
+const skill = () =>
+  save.outfit === family + 1 ? 1 : save.outfit === family + 2 ? 2 : 0;
+const reach = () =>
+  bossRule === "Ice prison" && enemies[0]?.hp < enemies[0]?.max * A.enrage
+    ? F.tight
+    : A.duelRange;
+
 import A from "./atlas.json";
 import { contract, plan, count, atlasView } from "./atlas.js";
 let pending = null,
@@ -18,6 +32,10 @@ const original = B.outfits.length;
 B.outfits.push(...A.wardrobe.map(([n, c, d]) => [n, c, d, 0]));
 const family = B.outfits.length;
 B.outfits.push(...A.family);
+const baseStyles = B.outfits.length;
+for (const [, name, color] of F.milestones)
+  for (const style of B.outfits.slice(0, baseStyles))
+    B.outfits.push([...style, color, name]);
 const rank = (i) => save.forge[i] * A.forge[i][4],
   cost = (i) => A.forge[i][3] * (1 + save.forge[i]);
 const limit = () =>
@@ -101,6 +119,8 @@ let save = {
   depth: 0,
   forge: A.forge.map(() => 0),
   owned: [],
+  regalia: -1,
+  plots: F.plots.map(() => 0),
   best: 0,
   outfit: family,
   wins: 0,
@@ -252,6 +272,31 @@ function show(next) {
         bonus +
         " gold</span></div>";
   }
+  if (next === "council")
+    html += panel(
+      "Citadel",
+      "Permanent buildings · ● " + save.coins,
+      council(save, btn, row),
+    );
+  if (next === "relic")
+    html += panel(
+      "Rift spoils",
+      "Choose one relic for the rest of this journey. Defeat ends the chain.",
+      F.runes
+        .map(([name, desc, icon, value], i) =>
+          row(
+            "relic" + i,
+            [
+              name,
+              desc + " +" + (i ? value : Math.round(value * 100) + "%"),
+              icon,
+            ],
+            (pending.runes[i] || 0) + "/" + F.runeLimit,
+            pending.runes[i] >= F.runeLimit,
+          ),
+        )
+        .join(""),
+    );
   if (next === "prepare") {
     const [rule, desc] = contract(pending);
     const info = plan(pending, 1);
@@ -271,7 +316,7 @@ function show(next) {
             desc +
             "<br>" +
             A.tips[A.worlds[info.world][5]] +
-            "<br><br>" +
+            chart(info) +
             (save.run
               ? "Starting replaces your checkpoint."
               : "Defeat the guardian in a close-range duel."),
@@ -311,7 +356,9 @@ function show(next) {
     html +=
       '<section class="wardrobe"><h2>' +
       B.outfits[save.outfit][0] +
-      "</h2>" +
+      "</h2><small>" +
+      F.supers[skill()].join(" · ") +
+      "</small>" +
       '<div class="family">' +
       A.family
         .map(([name], i) =>
@@ -352,8 +399,30 @@ function show(next) {
           );
         })
         .join("") +
+      btn("regalia", "Wings ✦", "wings") +
       home +
       "</section>";
+  if (next === "regalia")
+    html += panel(
+      "Guardian wings",
+      "Clear islands to unlock wings for every hero.",
+      F.milestones
+        .map(([need, name, color], i) =>
+          row(
+            "wing" + i,
+            [
+              name,
+              "Island " + need,
+              "<span style='color:" + color + "'>✦</span>",
+            ],
+            save.frontier < need ? "Locked" : save.regalia === i ? "✓" : "Wear",
+            save.frontier < need,
+          ),
+        )
+        .join("") +
+        btn("plain", "No wings") +
+        btn("closet", "Heroes"),
+    );
   if (next === "book")
     html += panel(
       "Field guide",
@@ -394,7 +463,7 @@ function show(next) {
   }
   if (next === "town")
     html += panel(
-      "Village",
+      "Village · ●" + save.coins,
       "Upgrades last forever · " +
         save.wins +
         " crowns<br>Honey mill banks up to " +
@@ -410,6 +479,7 @@ function show(next) {
           ),
         )
         .join("") +
+        btn("council", "Citadel · Expand") +
         btn("forge", "Guild hall  ✦") +
         btn("atlas", "Star Atlas") +
         (save.run ? btn("continue", "Continue", "gold") : start) +
@@ -443,7 +513,11 @@ function show(next) {
   if (next === "pause")
     html = panel(
       "Tea break",
-      "Hold to boost damage. Drag to move. Grab stars for rapid fire and dodge red circles. Tap a price to walk over and build. Tower coins last one run. Gold earned also funds permanent upgrades. Use Frost then Nova to crack armour. Kills charge Super for rapid fire and double damage. Overdrive buys six seconds of double damage.",
+      "Super · " +
+        F.supers[skill()].join(" · ") +
+        "<br>Kills charge rapid fire and double damage. Frost then Nova shatters armour. Overdrive buys six seconds of double damage.<br>● " +
+        purse +
+        " battle gold",
       btn("resume", "Continue", "gold") +
         btn(
           "boost",
@@ -498,6 +572,7 @@ function show(next) {
                 count
           : "You saved every garden. I’d pick you in every lifetime. ♥"
         : "Reached wave " + wave + " · Grow stronger in the village.") +
+        wingNotice +
         "<br>★ " +
         stars +
         " perfect · " +
@@ -524,6 +599,7 @@ function show(next) {
         home,
     );
   ui.innerHTML = html;
+  if (next === "town") ui.querySelector(".panel").classList.add("townmenu");
   if (next === "play") hud();
 }
 function price(i) {
@@ -554,15 +630,24 @@ function begin(eclipse = false, mode = null) {
   purse =
     (runMode ? A.start : B.startGold) +
     rank(3) +
+    rune(1) +
     (runMode?.kit ? A.kitGold : 0);
   pads.length = 0;
   for (const [x, y, cost] of [...B.pads, ...(runMode ? A.pads : [])])
     pads.push({ x, y, cost, level: 0, timer: 0, kind: pads.length % 4 });
+  if (runMode && !runMode.holiday)
+    F.pads.forEach(([x, y, cost], i) => {
+      if (save.plots[i])
+        pads.push({ x, y, cost, kind: i + 2, watch: i, level: 0, timer: 0 });
+    });
   Object.assign(heroPos, { x: 0, y: 1, angle: 0 });
   wave = 1;
   deck = B.cards.map(() => 0);
   hp = max =
-    B.baseLife + save.levels[0] * B.heartGain + (runMode?.kit ? A.kitLife : 0);
+    B.baseLife +
+    rune(2) +
+    save.levels[0] * B.heartGain +
+    (runMode?.kit ? A.kitLife : 0);
   broken = peak = earned = 0;
   bonus = 0;
   newWave();
@@ -583,7 +668,12 @@ function newWave() {
   grace = 0;
   boost = 0;
   if (layout) season = layout.season;
-  map = layout ? layout.world + 3 : season;
+  map = layout ? layout.world + 3 + layout.variant * A.worlds.length : season;
+  bossRule = duel && !runMode.holiday ? F.boss[layout.world] : "";
+  hazards = [];
+  rings = [];
+  protection = 0;
+  shields = save.plots[3];
   if (duel) Object.assign(heroPos, { x: 0, y: 4 });
   enemies = [];
   bolts = [];
@@ -607,6 +697,11 @@ function newWave() {
   };
   previous = [];
   round = layout ? layout.round : encounter(wave);
+  if (!layout && wave >= F.classicElite && wave % B.bossEvery) {
+    raid(round, { node: 0 }, wave, () => F.classicRate);
+    for (const g of round.groups)
+      for (const u of g.units) if (u.elite) u.hp *= F.classicRate;
+  }
   group = 0;
   perfect = true;
   rerolls = B.reroll;
@@ -641,7 +736,7 @@ function checkpoint(draft) {
       broken,
       peak,
       stats: { ...stats },
-      pads: pads.map(({ level, cost }) => ({ level, cost })),
+      pads: pads.map(({ level, cost, watch }) => ({ level, cost, watch })),
       x: heroPos.x,
       y: heroPos.y,
     };
@@ -653,7 +748,9 @@ function money(n) {
   save.coins += n;
   earned += n;
 }
+let wingNotice = "";
 function finish(win) {
+  wingNotice = "";
   delete save.run;
   if (!runMode) save.best = Math.max(save.best, win ? wave : wave - 1);
   if (win) {
@@ -661,10 +758,19 @@ function finish(win) {
       if (runMode.holiday) {
         if (!save.noel) money(A.winter.reward);
         save.noel = true;
-      } else if (runMode.rift)
+      } else if (runMode.rift) {
         save.depth = Math.max(save.depth, runMode.node + 1);
-      else if (runMode.node === save.frontier) {
+        const runes = [...(runMode.runes || F.runes.map(() => 0))];
+        save.portal = {
+          ...runMode,
+          node: runMode.node + 1,
+          runes,
+          reward: runes.some((n) => n < F.runeLimit),
+        };
+      } else if (runMode.node === save.frontier) {
         save.frontier++;
+        const wing = F.milestones.find(([n]) => n === save.frontier);
+        if (wing) wingNotice = "<br>" + wing[1] + " unlocked · Heroes → Wings";
         money(A.prize);
       }
     } else save.wins++;
@@ -683,6 +789,16 @@ ui.onclick = (e) => {
   sound.mute(save.mute);
   music();
   sound.play("tap");
+  if (id === "regalia") show("regalia");
+  if (
+    id === "plain" ||
+    (id.startsWith("wing") && save.frontier >= F.milestones[i][0])
+  ) {
+    save.regalia = id === "plain" ? -1 : i;
+    persist();
+    sound.play("choose");
+    show("closet");
+  }
   if (id === "winter") {
     pending = { holiday: true, node: 0, seed: 25 };
     show("prepare");
@@ -695,6 +811,25 @@ ui.onclick = (e) => {
   if (id === "back" || id === "forth") {
     page += id === "back" ? -1 : 1;
     show("atlas");
+  }
+  if (id === "council") show(id);
+  if (id.startsWith("plot")) {
+    const price = F.plots[i][3] * (save.plots[i] + 1);
+    if (save.coins >= price && save.plots[i] < F.plots[i][4]) {
+      save.coins -= price;
+      save.plots[i]++;
+      persist();
+      sound.play("build");
+      show("council");
+    }
+  }
+  if (id.startsWith("relic") && pending.runes[i] < F.runeLimit) {
+    pending.runes[i]++;
+    pending.reward = false;
+    save.portal = pending;
+    persist();
+    sound.play("chest");
+    show("prepare");
   }
   if (id === "forge") show("forge");
   if (
@@ -717,13 +852,23 @@ ui.onclick = (e) => {
       if (save.coins < A.kit) return;
       save.coins -= A.kit;
     }
+    if (pending.rift) delete save.portal;
     begin(false, { ...pending, kit: id === "kit" });
+  }
+  if (id === "journey") {
+    pending = { ...save.portal };
+    show(pending.reward ? "relic" : "prepare");
   }
   if (id === "rift") {
     pending = { node: 0, rift: true, seed: Math.floor(random() * 1e8) };
     show("prepare");
   }
   if (id === "nextRun") {
+    if (runMode.rift && state === "won") {
+      pending = { ...save.portal };
+      show(pending.reward ? "relic" : "prepare");
+      return;
+    }
     const node =
       runMode.node +
       Number(
@@ -736,15 +881,22 @@ ui.onclick = (e) => {
       node,
       seed: runMode.rift ? runMode.seed : node + 1,
     };
+    if (runMode.rift) {
+      pending.node = 0;
+      pending.runes = F.runes.map(() => 0);
+    }
     show("prepare");
   }
   if (id === "super" && charge >= 100) {
     charge = 0;
     rush = B.rushDuration;
     boost = A.superTime;
+    if (skill() === 0) protection = F.invincible;
+    if (skill() === 1) hp = Math.min(max, hp + F.heal);
+    if (skill() === 2) nova = frost = 0;
     dash = 0;
     sound.play("rush");
-    bloom(heroPos, "Solar storm!", "#ffda55");
+    bloom(heroPos, F.supers[skill()][0], "#ffda55");
   }
   if (id === "boost" && purse >= A.boost) {
     purse -= A.boost;
@@ -772,7 +924,13 @@ ui.onclick = (e) => {
       run);
     Object.assign(heroPos, { x: run.x, y: run.y });
     gate.hp = run.gateHp || 0;
-    run.pads.forEach((v, i) => Object.assign(pads[i], v, { born: time - 0.5 }));
+    run.pads.forEach((v, i) =>
+      Object.assign(
+        v.watch == null ? pads[i] : pads.find((a) => a.watch === v.watch),
+        v,
+        { born: time - 0.5 },
+      ),
+    );
     newWave();
     if (run.draft) {
       perfect = run.perfect;
@@ -931,7 +1089,7 @@ function hud() {
     charge < 100 || boost > 0,
   );
   set("gold", "● " + purse);
-  set("life", "♥ " + hp + "/" + max);
+  set("life", "♥ " + hp + "/" + max + (shields ? " ♦" + shields : ""));
   set(
     "chain",
     rush
@@ -980,7 +1138,7 @@ function hit(m, d, big) {
     sound.play("hit");
     return;
   }
-  if (duel && dist(heroPos, m) > A.duelRange) return;
+  if (duel && dist(heroPos, m) > reach()) return;
   if (m.special === "shell" && !ice && !(age < m.chilled) && !flight)
     d *= A.shell;
   m.hp -= d;
@@ -1020,6 +1178,7 @@ function hit(m, d, big) {
   broken++;
   let value =
     (m.type === 3 ? B.bossGold : 1) +
+    (m.elite ? F.payout : 0) +
     (rules.loot || 0) +
     Math.min(B.streakCap, Math.floor(combo / B.streak));
   coins.push({
@@ -1064,7 +1223,7 @@ function summon() {
           : A.duelLife * (1 + runMode.node * A.growth)
         : B.life[type] *
           (runMode
-            ? (A.hp + runMode.node * A.growth) *
+            ? (A.hp + runMode.node * A.growth * (wave === 1 ? F.opening : 1)) *
               (1 + (wave - 1) * A.ramp) *
               (rules.life || 1)
             : 1 + Math.max(0, wave - 3) * A.late) *
@@ -1141,6 +1300,13 @@ function leap() {
   sound.play("dash");
 }
 function hurt(n) {
+  if (protection > 0) return;
+  if (shields) {
+    shields--;
+    sound.play("crystal");
+    bloom(heroPos, "Guard!", "#8fffff");
+    return;
+  }
   perfect = false;
   hp = Math.max(0, hp - n);
   damageFlash = 0.45;
@@ -1217,7 +1383,9 @@ function walk(dt) {
       stats.builds++;
       a.born = time;
       sound.play("build");
-      a.cost *= B.towerMultiplier;
+      a.cost = Math.ceil(
+        a.cost * B.towerMultiplier * (a.level >= A.ascend ? F.lateCost : 1),
+      );
       heroPos.cast = 1;
       sound.play("upgrade");
       burst(a.x, a.y, "#ffec70", 24);
@@ -1303,10 +1471,25 @@ function storm(dt) {
   }
   volley -= dt;
   if (volley <= 0) {
-    const style = (map - 3) % 3;
+    const style = worldOf(map) % 3;
+    if (bossRule === "Thorn pulse") rings.push({ x: m.x, y: m.y, r: 0 });
+    if (bossRule === "Meteor")
+      for (const sign of [-1, 0, 1])
+        mark(heroPos.x + sign * B.curseRadius, heroPos.y + sign);
+    if (bossRule === "Twin spiral")
+      for (const sign of [-1, 1])
+        for (let i = 0; i < F.spiralCount; i++)
+          shards.push({
+            x: m.x,
+            y: m.y,
+            angle: (i * Math.PI * 2) / F.spiralCount + age,
+            curve: sign,
+            life: 3,
+          });
     volley = A.shotDelay * (m.hp < m.max * A.enrage ? 0.7 : 1);
     const theta = Math.atan2(heroPos.y - m.y, heroPos.x - m.x);
-    const count = style === 0 ? 8 : style === 1 ? 5 : 3;
+    const count =
+      bossRule === "Twin spiral" ? 0 : style === 0 ? 8 : style === 1 ? 5 : 3;
     for (let i = 0; i < count; i++) {
       const angle =
         style === 0
@@ -1328,6 +1511,14 @@ function storm(dt) {
     const speed = dt * A.shotSpeed * (ice ? 0.55 : 1);
     s.x += Math.cos(s.angle) * speed;
     s.y += Math.sin(s.angle) * speed;
+    if (flight && dist(s, heroPos) < B.dashWidth) {
+      s.life = 0;
+      charge = Math.min(100, charge + F.parry);
+      burst(s.x, s.y, "#aaffee", 9);
+      bloom(heroPos, "Parry!", "#80ffdc");
+      sound.play("coin");
+      continue;
+    }
     if (!flight && grace <= 0 && dist(s, heroPos) < A.shotRadius) {
       hurt(A.shotDamage);
       s.life = 0;
@@ -1337,7 +1528,7 @@ function storm(dt) {
   shards = shards.filter((s) => s.life > 0);
 }
 function duelZones() {
-  const id = map - 3;
+  const id = worldOf(map);
   pattern++;
   const rays = 2 + (id % 4),
     turn = (pattern * Math.PI) / (id + 2);
@@ -1350,7 +1541,12 @@ function duelZones() {
     points.push([enemies[0].x - heroPos.x, enemies[0].y - heroPos.y]);
   return points;
 }
+function mark(x, y) {
+  hazards.push({ x, y, t: F.windup });
+  sound.play("warning");
+}
 function update(dt) {
+  protection = Math.max(0, protection - dt);
   boost = Math.max(0, boost - dt);
   damageFlash = Math.max(0, damageFlash - dt);
   age += dt;
@@ -1368,6 +1564,25 @@ function update(dt) {
   scoop(dt);
   events(dt);
   if (duel) storm(dt);
+  for (const a of hazards) {
+    a.t -= dt;
+    if (a.t <= 0) {
+      if (!flight && dist(a, heroPos) < F.radius) hurt(F.shot);
+      burst(a.x, a.y, "#ff577a", 18);
+    }
+  }
+  hazards = hazards.filter((a) => a.t > 0);
+  for (const a of rings) {
+    a.r += dt * F.ringSpeed;
+    if (!flight && !a.hit && Math.abs(dist(a, heroPos) - a.r) < F.ringWidth) {
+      hurt(F.ringDamage);
+      a.hit = true;
+    }
+  }
+  rings = rings.filter((a) => a.r < B.reach);
+  if (duel && !enemies.length) rings = hazards = [];
+  const rallies = enemies.filter((m) => m.special === "banner" && m.hp > 0);
+
   if (chain <= 0) combo = 0;
   ice = Math.max(0, ice - dt);
   nova = Math.max(0, nova - dt);
@@ -1380,6 +1595,7 @@ function update(dt) {
     const move =
       dt *
       B.speed[m.type] *
+      (rallies.some((a) => a !== m && dist(m, a) < F.aura) ? F.push : 1) *
       (m.special ? A.elitePace : 1) *
       (runMode ? 1 + runMode.node * A.speedStep : 1) *
       m.speed *
@@ -1416,6 +1632,15 @@ function update(dt) {
         stats,
       });
 
+    if (
+      m.special === "sniper" &&
+      !ice &&
+      age >= (m.fireAt || 0) &&
+      Math.abs(m.x) < -B.entryX
+    ) {
+      mark(heroPos.x, heroPos.y);
+      m.fireAt = age + F.reload;
+    }
     if (m.special && age >= (m.pulse || A.healTime) && !ice) {
       m.pulse = age + A.healTime;
       if (m.special === "medic")
@@ -1445,7 +1670,11 @@ function update(dt) {
     ) {
       m.progress = B.gateLocation - 0.03;
       if (!(m.ram > age)) {
-        gate.hp = Math.max(0, gate.hp - (m.type === 3 ? B.doorBreak : 1));
+        gate.hp = Math.max(
+          0,
+          gate.hp -
+            (m.special === "ram" ? F.ram : m.type === 3 ? B.doorBreak : 1),
+        );
         m.ram = age + B.gateDelay;
         gate.flash = 1;
         burst(gate.x, gate.y, "#ffc471", 9);
@@ -1458,7 +1687,7 @@ function update(dt) {
       }
     }
     if (m.progress >= B.goal) {
-      hurt(B.damage[m.type]);
+      hurt(m.elite ? F.leak : B.damage[m.type]);
       m.hp = 0;
       burst(m.x, m.y, "#ff4366", 24);
     }
@@ -1471,15 +1700,22 @@ function update(dt) {
   const targets = enemies
     .filter((m) => m.hp > 0 && Math.abs(m.x) < -B.entryX)
     .sort((a, b) => b.progress - a.progress);
+  const visible = targets.filter(
+    (m) =>
+      m.special !== "shade" ||
+      ice ||
+      age < m.chilled ||
+      dist(heroPos, m) < B.chainRange,
+  );
   for (const a of pads) {
     a.timer -= dt;
     if (duel || !a.level || a.jam > age) continue;
     const m =
       (a.kind === 0 &&
-        targets.find(
+        visible.find(
           (m) => m.type === 1 && dist(m, a) < B.towerRange * (rules.range || 1),
         )) ||
-      targets.find((m) => dist(m, a) < B.towerRange * (rules.range || 1));
+      visible.find((m) => dist(m, a) < B.towerRange * (rules.range || 1));
     if (m) {
       a.angle = Math.atan2(m.x - a.x, m.y - a.y);
       if (a.timer > 0) continue;
@@ -1491,6 +1727,7 @@ function update(dt) {
         m,
         d:
           B.towerPower *
+          (a.watch == null ? 1 : 1 + F.watchPower * (save.plots[a.watch] - 1)) *
           (rules.tower || 1) *
           (boost ? A.empowered : 1) *
           (a.kind === 0 && m.type === 1 ? A.sky + rank(0) : 1) *
@@ -1502,6 +1739,16 @@ function update(dt) {
         elite: a.level >= A.ascend,
         kind: a.kind,
       });
+      if (save.plots[2] && a.level >= F.sentryRank) {
+        const bolt = bolts.at(-1);
+        bolts.push({
+          ...bolt,
+          x: bolt.x + 0.51,
+          m: visible.find((n) => n !== m && dist(n, a) < B.towerRange) || m,
+          d: bolt.d * F.second,
+          big: true,
+        });
+      }
       a.timer = B.towerDelay / (a.level >= A.ascend ? A.ascendSpeed : 1);
       a.fire = time;
       sound.play(["arc", "crystal", "ember", "pulse"][a.kind]);
@@ -1523,7 +1770,11 @@ function update(dt) {
   if (near.length && shot <= 0) {
     heroPos.cast = 1;
     heroPos.angle = Math.atan2(near[0].x - heroPos.x, near[0].y - heroPos.y);
-    shot = B.interval / (rush ? B.rushRate : 1) / (1 + B.rateBoost * deck[1]);
+    shot =
+      B.interval /
+      (1 + rune(0)) /
+      (rush ? B.rushRate : 1) /
+      (1 + B.rateBoost * deck[1]);
     sound.play("shot");
     for (let i = 0; i <= deck[0]; i++) {
       const big = random() < B.crit + B.luck * deck[4];
@@ -1649,7 +1900,7 @@ function draw(dt) {
       shake,
       wave,
       levels: save.levels,
-      outfit: save.outfit,
+      outfit: save.outfit + (save.regalia + 1) * baseStyles,
     },
     dt,
   );
@@ -1771,15 +2022,33 @@ function draw(dt) {
     circle(q.x, q.y, 8, "#ff3363");
     circle(q.x, q.y, 4, "#fff9b7");
   }
+  for (const a of [...hazards, ...rings]) {
+    const q = screen(a.x, a.y),
+      r = screen(a.x + (a.r ?? F.radius), a.y).x - q.x;
+    c.beginPath();
+    c.ellipse(q.x, q.y, r, r * 0.79, 0, 0, Math.PI * 2);
+    c.strokeStyle = a.r ? "#ffbe53" : "#ff3460";
+    c.lineWidth = 4;
+    c.stroke();
+    if (a.t) {
+      c.fillStyle = "rgba(255,34,72," + 0.6 * (1 - a.t / F.windup) + ")";
+      c.fill();
+      label(q.x, q.y, "!", "#fff");
+    }
+  }
+  if (protection) {
+    const q = screen(heroPos.x, heroPos.y, 1);
+    circle(q.x, q.y, 29, "#6fffff66");
+  }
   if (duel && enemies.length) {
     const m = enemies[0],
-      near = dist(heroPos, m) <= A.duelRange;
+      near = dist(heroPos, m) <= reach();
     c.beginPath();
     for (let j = 0; j <= 60; j++) {
       const t = (j * Math.PI) / 30,
         q = screen(
-          m.x + Math.sin(t) * A.duelRange,
-          m.y + Math.cos(t) * A.duelRange,
+          m.x + Math.sin(t) * reach(),
+          m.y + Math.cos(t) * reach(),
           0.2,
         );
       c.lineTo(q.x, q.y);

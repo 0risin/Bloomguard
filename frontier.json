@@ -1,0 +1,93 @@
+{
+  "plots": [
+    ["East watch", "Unlock a second Ember site", "♨", 700, 6],
+    ["West watch", "Unlock a second Pulse site", "✦", 1050, 6],
+    ["Foundry", "Twin volleys at tower tier 5", "⚒", 1800, 1],
+    ["Sanctuary", "Block a hit each wave per rank", "♥", 2400, 3]
+  ],
+  "pads": [
+    [7, -0.85, 42],
+    [-6.65, 2.4, 55]
+  ],
+  "watchPower": 0.18,
+  "second": 0.57,
+  "sentryRank": 5,
+  "lateCost": 1.22,
+  "opening": 0.76,
+  "classicElite": 5,
+  "classicRate": 0.55,
+  "paths": [
+    [0, 0, 0],
+    [1, 1.8, -1],
+    [0, -2, 1.3],
+    [1, -1.8, 1.4],
+    [0, 2.6, -1.4],
+    [1, 0.5, 1.8],
+    [0, -3, -1.5],
+    [1, 2.5, 1.2],
+    [0, 1.1, 2.3],
+    [1, -2.8, -1.6]
+  ],
+  "raiders": [
+    ["ram", 2, 3.8, 1.16, "Rams smash gates · chill them"],
+    ["sniper", 4, 2.6, 1, "Dodge marked shots or freeze snipers"],
+    ["shade", 0, 3, 1.3, "Shades evade towers · intercept them"],
+    ["banner", 2, 3.5, 1, "Captains speed nearby troops"]
+  ],
+  "startWave": 2,
+  "raidEvery": 4,
+  "raidGrowth": 0.008,
+  "push": 1.32,
+  "aura": 4,
+  "ram": 6,
+  "leak": 3,
+  "reload": 3.4,
+  "windup": 1.35,
+  "radius": 1.85,
+  "shot": 2,
+  "payout": 9,
+  "boss": [
+    "Thorn pulse",
+    "Meteor",
+    "Ice prison",
+    "Twin spiral",
+    "Solar pulse",
+    "Meteor",
+    "Twin spiral",
+    "Thorn pulse",
+    "Ice prison",
+    "Twin spiral"
+  ],
+  "bossTips": {
+    "Thorn pulse": "Jump over the expanding ring",
+    "Meteor": "Dodge falling meteors",
+    "Ice prison": "Dash to escape the shrinking shield",
+    "Twin spiral": "Weave through the spiral"
+  },
+  "spiralCount": 4,
+  "parry": 12,
+  "ringSpeed": 3.7,
+  "ringWidth": 0.36,
+  "ringDamage": 2,
+  "tight": 3.45,
+  "runes": [
+    ["Storm core", "Faster spells", "ϟ", 0.15],
+    ["Gold compass", "Starting gold", "●", 35],
+    ["Heartwood", "Extra hearts", "♥", 3]
+  ],
+  "runeLimit": 6,
+  "supers": [
+    ["Moonstep", "Invulnerable for 2s"],
+    ["Wild rose", "Heal 3 hearts"],
+    ["Clockwork", "Reset Frost and Nova"]
+  ],
+  "invincible": 2,
+  "heal": 3,
+  "milestones": [
+    [1, "Dawn", "#ff946a"],
+    [10, "Ocean", "#44fff4"],
+    [30, "Dusk", "#c78fff"],
+    [60, "Flame", "#ff4a49"],
+    [100, "Crown", "#ffe156"]
+  ]
+}

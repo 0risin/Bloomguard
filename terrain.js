@@ -41,7 +41,7 @@ export function terrain(T, scene, season, path, map) {
             v.map((c) =>
               new T.Color(c)
                 .lerp(
-                  new T.Color(A.worlds[map - 3][2]),
+                  new T.Color(A.worlds[(map - 3) % A.worlds.length][2]),
                   k === "road" ? 0.16 : 0.43,
                 )
                 .getHex(),

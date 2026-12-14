@@ -1,5 +1,6 @@
 import A from "./atlas.json" with { type: "json" };
 import { encounter } from "./encounters.js";
+import { F, raid } from "./frontier.js";
 export const count = A.nodes * A.worlds.length;
 export function contract(run) {
   return A.contracts[
@@ -60,6 +61,10 @@ export function plan(run, wave) {
       }
     }
   }
+  if (!run.holiday) {
+    if (!duel) raid(round, run, wave, roll);
+    else round.tip = F.bossTips[F.boss[world]];
+  }
   if (run.holiday) {
     round.title = A.winter.titles[wave - 1];
     round.tip = duel
@@ -67,7 +72,12 @@ export function plan(run, wave) {
       : "Grab the present for gold and rapid fire";
     if (duel) round.bossName = "The Gift Thief";
   }
-  return { world, season, round, duel, other };
+  const variant = run.holiday
+    ? 0
+    : run.rift
+      ? (run.seed + other + n) % F.paths.length
+      : n % A.nodes;
+  return { variant, world, season, round, duel, other };
 }
 export function atlasView(page, save, btn) {
   const [name, sign, color, , , , boss] = A.worlds[page];
@@ -87,6 +97,6 @@ export function atlasView(page, save, btn) {
 <div class="nav">${btn("back", "‹", "", !page)}<h2>${name}</h2>${btn("forth", "›", "", page === A.worlds.length - 1)}</div>
 <div class="planet">${sign}</div><p>World ${page + 1} · ♛ ${boss}<br>${A.tips[A.worlds[page][5]]}</p>
 <div class="nodes">${nodes}</div><p>Island ${focus + 1} · ${rule}<br>${desc}</p>
-${btn("rift", "∞ Dimension rift · Best " + save.depth, "", false)}
+${save.portal ? btn("journey", "Continue rift · " + (save.portal.node + 1), "gold") : ""}${btn("rift", "∞ Dimension rift · Best " + save.depth, "", false)}
 <div class="nav">${btn("town", "Village")}${btn("home", "Home")}</div></section>`;
 }
