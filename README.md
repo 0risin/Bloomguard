@@ -37,3 +37,9 @@ Star Atlas has ten worlds of ten islands each. Each island has nine raids and a 
 Village → Citadel lets you spend banked gold before a raid. Starting with 2,543 gold, you can open both watch sites for 1,750 and keep 793 for supplies. Alternatively, buy the Sanctuary for 2,400 to block the first hit each wave. The Foundry adds a second shot to tier-five and tier-six towers.
 
 Dash through guardian shots to charge Super. Loaf gets a brief shield, Ruby restores hearts and Cocoa refreshes Frost and Nova. Check Heroes → Wings after clearing islands 1, 10, 30, 60 and 100. In the Rift, choose a relic after a win to shape the next leg of your run.
+
+### Secret trails
+
+Open Star Atlas and follow the chain of islands. Each world has one sleeping landmark. The map tells you which island wakes it. Look for a shimmer, tap to uncover the golden trail and open the gift for a three-wave expedition. Its guardian protects a one-time treasury reward and three extra starting coins for every future Atlas or Rift run. A trophy marks a cleared trail. You can replay it without changing your campaign record.
+
+Your save has one active checkpoint. Finish a run before launching a side expedition if you want to keep it. Finding a trail alone never replaces your checkpoint.

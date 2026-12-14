@@ -1,3 +1,4 @@
+import trails from "./trails.json" with { type: "json" };
 import "./audio.js";
 import { F, chart, council, worldOf, raid } from "./frontier.js";
 let shields = 0,
@@ -39,7 +40,13 @@ for (const [, name, color] of F.milestones)
 const rank = (i) => save.forge[i] * A.forge[i][4],
   cost = (i) => A.forge[i][3] * (1 + save.forge[i]);
 const limit = () =>
-  runMode?.holiday ? A.winter.waves : runMode ? A.waves : B.waves;
+  runMode?.secret
+    ? trails.waves
+    : runMode?.holiday
+      ? A.winter.waves
+      : runMode
+        ? A.waves
+        : B.waves;
 const current = (n) => (runMode ? plan(runMode, n).round : encounter(n));
 const gateLife = () => Math.floor((B.gateMax + rank(1)) * (rules.wall || 1));
 
@@ -116,6 +123,8 @@ let key = "bloomguard-v1",
 let save = {
   coins: 0,
   frontier: 0,
+  paths: [],
+  trophies: [],
   campaignBest: 0,
   depth: 0,
   forge: A.forge.map(() => 0),
@@ -177,6 +186,17 @@ function collect() {
 }
 collect();
 function music() {
+  sound.biome(
+    state === "atlas"
+      ? page
+      : state === "prepare" && !pending.holiday
+        ? plan(pending, 1).world
+        : runMode &&
+            !runMode.holiday &&
+            ["play", "draft", "pause"].includes(state)
+          ? worldOf(map)
+          : -1,
+  );
   sound.mode(
     state === "play"
       ? (runMode ? !duel : wave % B.bossEvery)
@@ -232,7 +252,7 @@ function show(next) {
   const mute = btn("mute", save.mute ? "×" : "♫");
   const node = Math.min(save.frontier, count - 1);
   const saved = save.run?.mode;
-  const campaignSave = saved && !saved.holiday && !saved.rift;
+  const campaignSave = saved && !saved.secret && !saved.holiday && !saved.rift;
   const progress = Math.max(
     save.campaignBest,
     save.frontier * A.waves,
@@ -290,13 +310,15 @@ function show(next) {
             ? btn(
                 "continue",
                 "Resume " +
-                  (saved?.holiday
-                    ? "Christmas"
-                    : saved?.rift
-                      ? "Rift"
-                      : save.run.hard
-                        ? "Eclipse"
-                        : "Classic") +
+                  (saved?.secret
+                    ? "Trail"
+                    : saved?.holiday
+                      ? "Christmas"
+                      : saved?.rift
+                        ? "Rift"
+                        : save.run.hard
+                          ? "Eclipse"
+                          : "Classic") +
                   " · " +
                   save.run.wave,
                 "guide",
@@ -345,14 +367,34 @@ function show(next) {
     const [rule, desc] = contract(pending);
     const info = plan(pending, 1);
     html += panel(
-      pending.holiday ? "Christmas Eve" : A.worlds[info.world][0],
-      pending.holiday
-        ? "Five waves · Grab presents and stop the Gift Thief!<br>" +
+      pending.secret
+        ? trails.worlds[info.world][0]
+        : pending.holiday
+          ? "Christmas Eve"
+          : A.worlds[info.world][0],
+      pending.secret
+        ? "Secret trail · " +
+            trails.waves +
+            " waves<br>" +
+            trails.worlds[info.world][2] +
+            " → " +
+            A.worlds[info.world][6] +
+            chart(info) +
+            (save.trophies.includes(info.world)
+              ? "Treasure claimed"
+              : "First win · ●" +
+                (trails.gold + trails.step * info.world) +
+                " and +" +
+                trails.bonus +
+                " starting gold in every Atlas battle") +
+            (save.run ? "<br>Starting replaces your checkpoint." : "")
+        : pending.holiday
+          ? "Five waves · Grab presents and stop the Gift Thief!<br>" +
             (save.noel
               ? "Noël unlocked ♥"
               : "First win · Noël outfit and ●" + A.winter.reward) +
             (save.run ? "<br>Starting replaces your checkpoint." : "")
-        : (pending.rift ? "Rift " : "Island ") +
+          : (pending.rift ? "Rift " : "Island ") +
             (pending.node + 1) +
             " · 10 waves<br>" +
             rule +
@@ -604,16 +646,18 @@ function show(next) {
       next === "won" ? "Crowned in bloom" : "The roses rest",
       (next === "won"
         ? runMode
-          ? runMode.holiday
-            ? "Christmas saved! Noël is in Heroes ♥"
-            : runMode.rift
-              ? "Rift cleared · Travel deeper"
-              : "Island " +
-                (runMode.node + 1) +
-                " secured · " +
-                save.frontier +
-                " / " +
-                count
+          ? runMode.secret
+            ? "Secret trail cleared"
+            : runMode.holiday
+              ? "Christmas saved! Noël is in Heroes ♥"
+              : runMode.rift
+                ? "Rift cleared · Travel deeper"
+                : "Island " +
+                  (runMode.node + 1) +
+                  " secured · " +
+                  save.frontier +
+                  " / " +
+                  count
           : "You saved every garden. I’d pick you in every lifetime. ♥"
         : "Reached wave " + wave + " · Grow stronger in the village.") +
         wingNotice +
@@ -629,15 +673,17 @@ function show(next) {
         earned +
         " gold collected",
       (runMode
-        ? btn(
-            "nextRun",
-            next === "won" && runMode.holiday
-              ? "Play again"
-              : next === "won" && (runMode.rift || runMode.node + 1 < count)
-                ? "Next island ▶"
-                : "Try again",
-            "gold",
-          ) + btn("atlas", "Star Atlas")
+        ? runMode.secret && next === "won"
+          ? btn("atlas", "Return to map", "gold")
+          : btn(
+              "nextRun",
+              next === "won" && runMode.holiday
+                ? "Play again"
+                : next === "won" && (runMode.rift || runMode.node + 1 < count)
+                  ? "Next island ▶"
+                  : "Try again",
+              "gold",
+            ) + btn("atlas", "Star Atlas")
         : btn("classic", "Replay Classic", "gold") +
           btn("atlas", "Star Atlas")) +
         town +
@@ -674,6 +720,7 @@ function begin(eclipse = false, mode = null) {
   };
   purse =
     (runMode ? A.start : B.startGold) +
+    (runMode && !runMode.holiday ? save.trophies.length * trails.bonus : 0) +
     rank(3) +
     rune(1) +
     (runMode?.kit ? A.kitGold : 0);
@@ -800,7 +847,15 @@ function finish(win) {
   if (!runMode) save.best = Math.max(save.best, win ? wave : wave - 1);
   if (win) {
     if (runMode) {
-      if (runMode.holiday) {
+      if (runMode.secret) {
+        const index = Math.floor(runMode.node / A.nodes);
+        if (!save.trophies.includes(index)) {
+          save.trophies.push(index);
+          money(trails.gold + index * trails.step);
+          wingNotice =
+            "<br>Treasure! +" + trails.bonus + " starting gold in Atlas runs";
+        }
+      } else if (runMode.holiday) {
         if (!save.noel) money(A.winter.reward);
         save.noel = true;
       } else if (runMode.rift) {
@@ -816,6 +871,9 @@ function finish(win) {
         save.frontier++;
         const wing = F.milestones.find(([n]) => n === save.frontier);
         if (wing) wingNotice = "<br>" + wing[1] + " unlocked · Heroes → Wings";
+        const local = (runMode.node % A.nodes) + 1;
+        if (local === trails.worlds[Math.floor(runMode.node / A.nodes)][5])
+          wingNotice += "<br>✦ A secret awakened in Star Atlas";
         money(A.prize);
       }
     } else save.wins++;
@@ -849,8 +907,25 @@ ui.onclick = (e) => {
     show("prepare");
     sound.play("bells");
   }
+  if (id === "trail") {
+    const node = page * A.nodes + trails.worlds[page][5] - 1;
+    if (save.frontier <= node) return;
+    if (!save.paths.includes(page)) {
+      save.paths.push(page);
+      persist();
+      sound.play("chest");
+      show("atlas");
+    } else {
+      pending = { secret: true, node, seed: node + count + 1 };
+      show("prepare");
+    }
+  }
   if (id === "atlas") {
     page = Math.min(A.worlds.length - 1, Math.floor(save.frontier / A.nodes));
+    if (state === "prepare" && !pending.rift && !pending.holiday)
+      page = Math.floor(pending.node / A.nodes);
+    if (runMode?.secret && ["won", "lost"].includes(state))
+      page = Math.floor(runMode.node / A.nodes);
     show("atlas");
   }
   if (id === "back" || id === "forth") {
@@ -1034,6 +1109,8 @@ ui.onclick = (e) => {
     }
     sound.play("upgrade");
     wave++;
+    if (runMode && !runMode.holiday && wave === limit())
+      hp = Math.min(max, hp + trails.recovery);
     newWave();
   }
   if (id === "frost" && !frost) {
@@ -1273,7 +1350,13 @@ function summon() {
       life = duel
         ? runMode.holiday
           ? A.winter.life
-          : A.duelLife * (1 + runMode.node * A.growth)
+          : A.duelLife *
+            (runMode.secret
+              ? trails.life
+              : bossRule === "Twin spiral"
+                ? trails.spiralLife
+                : 1) *
+            (1 + runMode.node * A.growth)
         : B.life[type] *
           (runMode
             ? (A.hp + runMode.node * A.growth * (wave === 1 ? F.opening : 1)) *
@@ -1907,7 +1990,7 @@ function update(dt) {
     }
     money(B.income * (1 + save.levels[2]));
     if (!runMode) save.best = Math.max(save.best, wave);
-    else if (!runMode.rift && !runMode.holiday)
+    else if (!runMode.secret && !runMode.rift && !runMode.holiday)
       save.campaignBest = Math.max(
         save.campaignBest,
         runMode.node * A.waves + wave,
@@ -2224,6 +2307,7 @@ show("home");
 requestAnimationFrame(frame);
 if (TEST)
   window.testGame = {
+    finish,
     tuneEclipse: (hp, speed) => {
       B.hardHp = hp;
       B.hardSpeed = speed;

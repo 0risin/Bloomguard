@@ -28,6 +28,7 @@ const palettes = [
     flowers: [0xff60d5, 0x46ffff, 0xc387ff],
   },
 ];
+import trails from "./trails.json" with { type: "json" };
 import A from "./atlas.json";
 export function terrain(T, scene, season, path, map) {
   const group = new T.Group();
@@ -41,8 +42,12 @@ export function terrain(T, scene, season, path, map) {
             v.map((c) =>
               new T.Color(c)
                 .lerp(
-                  new T.Color(A.worlds[(map - 3) % A.worlds.length][2]),
-                  k === "road" ? 0.16 : 0.43,
+                  new T.Color(
+                    trails.worlds[(map - 3) % A.worlds.length][
+                      k === "water" ? 7 : 6
+                    ],
+                  ),
+                  k === "road" ? 0.16 : 0.63,
                 )
                 .getHex(),
             ),

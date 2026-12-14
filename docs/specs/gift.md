@@ -29,3 +29,5 @@ Preserve v1 saves and the original campaign. Add a connected 1,000-wave atlas in
 
 ## Frontier update
 Give raids and the bank lasting stakes. Add permanent base specializations, elite squads, hero-specific combat, biome route variants, selectable rift rewards and new boss rules. Compare automated outcomes with the prior 87 wins and zero pre-boss defeats across 100 islands. Preserve hero IDs and existing saves.
+
+Atlas trails. Give each biome a connected map, a discoverable landmark, a short optional duel expedition and a one-time permanent reward. Preserve campaign totals and checkpoint identity. Match the map, battle palette, signature enemy and music to the same world index.

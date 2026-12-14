@@ -1,5 +1,6 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import trails from "./trails.json" with { type: "json" };
 import { plan, count } from "./atlas.js";
 import A from "./atlas.json" with { type: "json" };
 import fs from "node:fs";
@@ -38,6 +39,15 @@ try {
     viewport: { width: 390, height: 844 },
     hasTouch: true,
     isMobile: true,
+  });
+  await p.addInitScript(() => {
+    const make = AudioContext.prototype.createWaveShaper;
+    AudioContext.prototype.createWaveShaper = function () {
+      const node = make.call(this);
+      window.meter = this.createAnalyser();
+      node.connect(window.meter);
+      return node;
+    };
   });
   const errors = [];
   p.on("pageerror", (e) => {
@@ -148,8 +158,23 @@ try {
   await tap("home");
   await tap("atlas");
   await shot("atlas");
-  await tap("forth");
-  await tap("back");
+  assert(await p.locator("[data-id=trail]").isDisabled());
+  assert.equal(
+    new Set(trails.worlds.map((w) => w[10].join())).size,
+    A.worlds.length,
+  );
+  for (let i = 0; i < A.worlds.length; i++) {
+    if (i) await tap("forth");
+    await shot("map-" + i);
+    await p.waitForFunction(() => {
+      const buf = new Float32Array(window.meter.fftSize);
+      window.meter.getFloatTimeDomainData(buf);
+      return buf.some((x) => Math.abs(x) > 0.001);
+    });
+  }
+  console.log("Web Audio output on all Atlas pages");
+  await tap("home");
+  await tap("atlas");
   await tap("isle0");
   await shot("prepare");
   await tap("kit");
@@ -200,6 +225,20 @@ try {
     await tap("start");
     if (frontier === count) {
       await shot("completed");
+      await tap("trail");
+      await shot("revealed");
+      await p.reload();
+      await tap("atlas");
+      assert.deepEqual((await readSave()).paths, [A.worlds.length - 1]);
+      await tap("trail");
+      await shot("hidden");
+      await tap("launch");
+      await p.reload();
+      await tap("continue");
+      assert((await readSave()).run.mode.secret);
+      await tap("pause");
+      await tap("quit");
+      await tap("atlas");
       assert(await p.locator("[data-id=isle99]").isVisible());
     } else {
       assert(
@@ -219,6 +258,47 @@ try {
   );
   if (!process.argv[2]) {
     await p.goto(new URL("test.html", import.meta.url).href);
+    const verified = await p.evaluate(
+      ({ worlds, nodes, bonus, gold, step, waves }) => {
+        const t = testGame,
+          s = t.snapshot().save;
+        s.frontier = worlds.length * nodes;
+        const baseline = s.coins;
+        const start = t.snapshot().save.campaignBest;
+        let expected = baseline;
+        for (const [world, row] of worlds.entries()) {
+          const mode = {
+            secret: true,
+            node: world * nodes + row[5] - 1,
+            seed: 1,
+          };
+          t.begin(false, mode);
+          const initial = t.snapshot().purse;
+          t.jump(waves);
+          if (!t.snapshot().duel) throw Error("Missing duel");
+          t.finish(true);
+          expected += gold + step * world;
+          t.begin(false, mode);
+          if (t.snapshot().purse !== initial + bonus)
+            throw Error("Missing bonus");
+          t.finish(true);
+          if (
+            s.coins !== expected ||
+            s.campaignBest !== start ||
+            s.frontier !== worlds.length * nodes
+          )
+            throw Error("Duplicate payout or story drift");
+        }
+        const result = s.trophies.length;
+        s.trophies = [];
+        s.coins = baseline;
+        s.frontier = 0;
+        return result;
+      },
+      { ...trails, nodes: A.nodes },
+    );
+    assert.equal(verified, A.worlds.length);
+    console.log("Secret duels, permanent bonuses and replay guards passed");
     for (let node = 0; node < count; node += A.nodes) {
       await p.evaluate((node) => {
         const t = testGame;
@@ -273,26 +353,27 @@ try {
       s.regalia = -1;
     });
     const results = await p.evaluate(
-      ({ full, upgraded, plots }) => {
+      ({ full, upgraded, plots, routes }) => {
         const g = testGame,
           s = g.snapshot,
           act = (id) => document.querySelector("[data-id=" + id + "]")?.click();
         sound.mute(true);
         const results = [];
-        for (const [node, rank, seed = 3] of full
-          ? Array.from({ length: 100 }, (_, i) => [
-              i,
-              Math.min(12, Math.floor(i / 8) + 2),
-              i + 1,
-            ])
-          : [
-              [-1, 3],
-              [0, 0],
-              [0, 3],
-              [20, 5],
-              [50, 8],
-              ...Array.from({ length: 8 }, (_, i) => [99, 12, i + 1]),
-            ]) {
+        for (const [node, rank, seed = 3] of routes ??
+          (full
+            ? Array.from({ length: 100 }, (_, i) => [
+                i,
+                Math.min(12, Math.floor(i / 8) + 2),
+                i + 1,
+              ])
+            : [
+                [-1, 3],
+                [0, 0],
+                [0, 3],
+                [20, 5],
+                [50, 8],
+                ...Array.from({ length: 8 }, (_, i) => [99, 12, i + 1]),
+              ])) {
           g.seed(seed);
           s().save.plots = plots.map((row) => (upgraded ? row[4] : 0));
           s().save.levels.fill(Math.min(6, rank));
@@ -301,7 +382,9 @@ try {
             false,
             node === -1
               ? { node: 0, seed: 25, holiday: true }
-              : { node, seed: node + 1 },
+              : routes
+                ? { node, seed: node + 101, secret: true }
+                : { node, seed: node + 1 },
           );
           for (let t = 0; t < 20000; t++) {
             const {
@@ -379,19 +462,26 @@ try {
             s().wave,
             s().hp,
             s().stats.builds,
+            s().duel ? Math.ceil(s().enemies[0]?.hp || 0) : null,
           ]);
         }
-        if (!full && s().save.frontier !== 1)
+        if (!routes && !full && s().save.frontier !== 1)
           throw Error("Replay unlocked extra island");
         return results;
       },
       {
+        routes: process.env.TRAILS
+          ? trails.worlds.map((row, i) => [i * A.nodes + row[5] - 1, i + 2])
+          : null,
         full: !!process.env.FULL,
         upgraded: !!process.env.CITADEL,
         plots: F.plots,
       },
     );
-    if (process.env.FULL) {
+    if (process.env.TRAILS) {
+      console.table(results);
+      assert(results.some((r) => r[2] === "won"));
+    } else if (process.env.FULL) {
       console.log(
         "Islands simulated",
         results.length,

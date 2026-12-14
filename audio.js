@@ -1,4 +1,5 @@
 // Bloomguard • original score and Foley, rendered on the Web Audio clock.
+import trails from "./trails.json" with { type: "json" };
 window.sound = (() => {
   // Eight eighth notes per measure. A zero leaves space for the trailing note.
   const chords = {
@@ -219,6 +220,13 @@ window.sound = (() => {
       tone(music, t, 510, 0.118, 0.074, "wood", 437);
     }
   }
+  let theme = null;
+  function biome(index) {
+    const row = trails.worlds[index];
+    if (row === theme) return;
+    theme = row;
+    step = 0;
+  }
   function beat(t, dt, song) {
     const boss = state === "boss",
       quiet = state === "menu";
@@ -246,7 +254,10 @@ window.sound = (() => {
       for (const n of chord.slice(1, 4))
         tone(melody, t, hz(n), 2.65, 0.029, "flute", hz(n) * 1.004, 0.24);
     }
-    if (row[i + 1] && (!quiet || i % 2 === 0 || bar % 2)) {
+    if (theme && bar % 2 === 0) {
+      const note = theme[10][i];
+      if (note) lead(t, note - (boss ? 12 : 0), quiet ? 0.068 : 0.09, theme[9]);
+    } else if (row[i + 1] && (!quiet || i % 2 === 0 || bar % 2)) {
       const answer = alternate && bar % 2;
       lead(
         t,
@@ -267,7 +278,13 @@ window.sound = (() => {
     )
       return;
     const song = state === "boss" ? bossSong : songs[region];
-    const dt = 30 / (state === "menu" ? 88 : song.tempo);
+    const dt =
+      30 /
+      (theme
+        ? theme[8] * (state === "menu" ? 0.8 : state === "boss" ? 1.15 : 1)
+        : state === "menu"
+          ? 88
+          : song.tempo);
     const now = ctx.currentTime;
     next = Math.max(next, now + 0.004);
     while (next < now + 0.145) {
@@ -529,5 +546,5 @@ window.sound = (() => {
       }
     }
   }
-  return { init, mute, season, mode, play };
+  return { biome, init, mute, season, mode, play };
 })();

@@ -478,3 +478,79 @@ button.row {
 .home .gold small {
   color: #693826;
 }
+.panel.atlas {
+  padding: 3cqw;
+  width: 94%;
+  left: 3%;
+}
+.atlas .nav button {
+  margin: 1cqw 0;
+}
+.atlas .nav:nth-last-child(2) button {
+  width: auto;
+  flex: 1;
+  font-size: 4cqw;
+}
+.atlas small {
+  font-size: 3.4cqw;
+  letter-spacing: 0;
+}
+.atlas p {
+  margin: 1cqw auto;
+  font-size: 3.8cqw;
+}
+.trailmap {
+  position: relative;
+  overflow: hidden;
+  border-radius: 4cqw;
+  background: radial-gradient(ellipse at top, var(--sea), #151334);
+  box-shadow: inset 0 0 3cqw #110927aa;
+  margin: 2cqw 0;
+}
+.trailmap svg {
+  display: block;
+}
+.trailmap div {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 6cqw;
+}
+.trailmap button {
+  border-radius: 50%;
+  width: 12cqw;
+  height: 12cqw;
+  padding: 0;
+  margin: 0;
+  font-size: 4cqw;
+}
+.trailmap button.cleared {
+  background: #207660;
+  border-color: #95ffd8;
+}
+.trailmap button.gold {
+  box-shadow:
+    0 0 0 0.9cqw white,
+    0 0 4cqw gold;
+}
+.trailmap [data-id="trail"] {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  font-size: 8cqw;
+}
+.trailmap .awake {
+  animation: glint 1.8s infinite;
+}
+@keyframes glint {
+  50% {
+    filter: drop-shadow(0 0 1.2cqw gold);
+  }
+}
+.trailmap button:disabled:not([data-id="trail"]) {
+  opacity: 1;
+  color: #c1b6cf;
+  background: #433856;
+}
+.trailmap div:has(button) {
+  z-index: 1;
+}

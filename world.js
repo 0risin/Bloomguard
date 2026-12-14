@@ -235,16 +235,21 @@ export function render(
         m,
         place(
           prefab(
-            "a" + m.type + (m.type === 3 ? (holiday ? "gift" : map) : ""),
+            "a" +
+              m.type +
+              (m.native ? "native" + map : "") +
+              (m.type === 3 ? (holiday ? "gift" : map) : ""),
             () =>
               actor(
                 T,
                 m.type,
-                holiday
-                  ? "#df1847"
-                  : map >= 3
-                    ? A.worlds[(map - 3) % A.worlds.length][2]
-                    : B.bossColors[season],
+                !m.native && m.type !== 3
+                  ? undefined
+                  : holiday
+                    ? "#df1847"
+                    : map >= 3
+                      ? A.worlds[(map - 3) % A.worlds.length][2]
+                      : B.bossColors[season],
               ),
           ),
           m.x,

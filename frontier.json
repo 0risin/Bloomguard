@@ -64,7 +64,7 @@
     "Ice prison": "Dash to escape the shrinking shield",
     "Twin spiral": "Weave through the spiral"
   },
-  "spiralCount": 4,
+  "spiralCount": 3,
   "parry": 12,
   "ringSpeed": 3.7,
   "ringWidth": 0.36,

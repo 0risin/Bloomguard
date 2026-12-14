@@ -13,7 +13,11 @@ export function actor(
   outfit = balance.outfits[0],
 ) {
   const key =
-    type === 5 ? outfit[0] + (outfit[5] || "") : type === 3 ? bossTint : type;
+    type === 5
+      ? outfit[0] + (outfit[5] || "")
+      : type === 3
+        ? bossTint
+        : type + ":" + bossTint;
   if (!models.has(key)) models.set(key, sculpt(T, type, bossTint, outfit));
   return models.get(key).clone();
 }
@@ -323,7 +327,9 @@ function sculpt(T, type, bossTint, outfit) {
     ? 0xffcfb2
     : cocoa
       ? 0xdc966c
-      : [0x9f4ae6, 0xfa5058, 0x353351, bossTint, 0x80e8ec, white][type];
+      : !hero && type !== 3 && typeof bossTint === "string"
+        ? bossTint
+        : [0x9f4ae6, 0xfa5058, 0x353351, bossTint, 0x80e8ec, white][type];
   if (hero) {
     if (outfit[4])
       pair((s) => {
